@@ -12,14 +12,14 @@ import type { PersonaId } from '../../server/mocks/personas'
 type Messages = Array<{ createSurface: { dataModel: PageData, components: Array<Record<string, unknown>> } }>
 
 /** Renders a persona page, optionally changing its data model first. */
-async function render(persona: PersonaId, change?: (data: PageData) => void) {
+async function render(persona: PersonaId, change?: (data: PageData) => void, options: { attachTo?: Element } = {}) {
   const messages = structuredClone(PERSONA_SURFACES[persona]().messages) as Messages
   change?.(messages[0]!.createSurface.dataModel)
   const actions: ActionPayload[] = []
   const processor = new MessageProcessor([hotelCatalog], action => void actions.push(action))
   processor.processMessages(messages as never)
   const surface = processor.getSurface('page')!
-  const w = await mountSuspended(A2uiSurface, { props: { surface } })
+  const w = await mountSuspended(A2uiSurface, { props: { surface }, ...options })
   await flushPromises()
   return { w, actions, surface }
 }
@@ -77,24 +77,32 @@ describe('hotel components', () => {
     w.unmount()
   })
 
-  it('booking widget writes the guest count back to the data model', async () => {
-    const { w, surface } = await render('family-de')
-    const [adults] = w.findAll('[data-a2ui-type="BookingWidget"] input').filter(i => i.attributes('type') !== 'date')
-    await adults!.setValue('3')
-    await adults!.trigger('blur')
+  it('search bar writes the guest count back to the data model', async () => {
+    const { w, surface } = await render('family-de', undefined, { attachTo: document.body })
+    await w.find('[data-a2ui-type="BookingWidget"] [aria-label^="Gäste"]').trigger('click')
+    await flushPromises()
+    // The popover content is teleported to the body.
+    const adults = document.body.querySelector<HTMLInputElement>('[role="dialog"] input')!
+    adults.value = '3'
+    adults.dispatchEvent(new Event('input'))
+    adults.dispatchEvent(new Event('blur'))
     await flushPromises()
     expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(3)
     w.unmount()
   })
 
-  it('booking widget clears check-out when check-in moves past it, and blocks search on bad dates', async () => {
-    const { w, surface } = await render('family-de')
-    const [checkIn] = w.findAll('[data-a2ui-type="BookingWidget"] input[type="date"]')
-    await checkIn!.setValue('2027-08-12')
+  it('search bar shows the stay and the party, and searches it', async () => {
+    const { w, actions } = await render('family-de')
+    const bar = w.find('[data-a2ui-type="BookingWidget"]')
+    expect(bar.find('[data-testid="dates"]').text()).toMatch(/2\. Aug\. – .*9\. Aug\. · 7 Nächte/)
+    expect(bar.find('[data-testid="guests"]').text()).toBe('2 Erwachsene, 2 Kinder')
+    await bar.trigger('submit')
     await flushPromises()
-    expect(surface.dataModel.get('/booking')).toMatchObject({ checkIn: '2027-08-12', checkOut: '' })
+    expect(actions.map(a => a.name)).toEqual(['searchAvailability'])
     w.unmount()
+  })
 
+  it('search bar blocks search on reversed dates', async () => {
     const reversed = await render('family-de', (data) => {
       data.booking.checkOut = '2027-08-01'
     })

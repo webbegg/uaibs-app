@@ -2,5 +2,53 @@
 @import "@nuxt/ui";
 
 @theme static {
-  --font-sans: 'Public Sans', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/*
+ * Booking look: a quiet page background with raised surfaces (cards, the
+ * search bar, the summary panel), soft layered shadows and compact radii.
+ * Colours stay on the Nuxt UI theme (teal primary, stone neutral).
+ */
+:root {
+  --ui-radius: 0.5rem;
+  --app-body: var(--ui-color-neutral-100);
+  --app-shadow-card: 0 1px 2px rgb(28 25 23 / 0.06), 0 12px 28px -18px rgb(28 25 23 / 0.25);
+  --app-shadow-raised: 0 1px 2px rgb(28 25 23 / 0.08), 0 24px 48px -24px rgb(28 25 23 / 0.35);
+}
+
+.dark {
+  --app-body: var(--ui-color-neutral-950);
+  --app-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -18px rgb(0 0 0 / 0.7);
+  --app-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.45), 0 24px 48px -24px rgb(0 0 0 / 0.8);
+}
+
+body {
+  background: var(--app-body);
+  font-size: 15px;
+  font-feature-settings: "cv11", "ss03";
+  -webkit-font-smoothing: antialiased;
+}
+
+@utility surface {
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 1.5);
+  box-shadow: var(--app-shadow-card);
+}
+
+@utility surface-raised {
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 1.5);
+  box-shadow: var(--app-shadow-raised);
+}
+
+/* Small uppercase field label, as in the search bar and summary panel. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text-muted);
 }
