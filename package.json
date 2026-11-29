@@ -12,11 +12,15 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@a2ui/agent": "0.2.1",
+    "@a2ui/web_core": "0.16.1",
     "@iconify-json/lucide": "^1.2.158",
     "@iconify-json/simple-icons": "^1.2.103",
     "@nuxt/ui": "^4.13.1",
     "nuxt": "^4.7.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7",
+    "zod3": "npm:zod@3.25.76"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
