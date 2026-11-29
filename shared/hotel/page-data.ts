@@ -114,5 +114,9 @@ export interface PageData {
   quote?: QuoteView
   choice: ChoiceView
   /** The signals used to personalise, listed in the notice (deterministic, T6). */
-  personalization: { signals: string[] }
+  /**
+   * `signals`: why the visitor sees this page. `ai`: the model composed it;
+   * set by the server only, so the model can't hide the AI notice.
+   */
+  personalization: { signals: string[], ai: boolean }
 }

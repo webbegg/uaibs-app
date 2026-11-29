@@ -127,6 +127,6 @@ export function buildPageData(input: PageDataInput): PageData {
     weather: { city: hotel.city, date: weather.date, tempC: weather.tempC, condition: weather.condition },
     quote: stay && first ? quoteFor(hotel.id, first.id, stay) : undefined,
     choice: {},
-    personalization: { signals: [...input.signals] }
+    personalization: { signals: [...input.signals], ai: false }
   }
 }

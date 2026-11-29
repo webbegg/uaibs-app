@@ -44,6 +44,7 @@ export default defineNuxtConfig({
   // `/` is server-rendered per request (the standard page for this visitor,
   // then the composed page streams in); the booking flow runs client-only.
   routeRules: {
+    '/booking': { ssr: false },
     '/booking/**': { ssr: false }
   },
 

@@ -45,8 +45,11 @@ function fromPersona(id: PersonaId): PageDataInput {
   }
 }
 
+/** A hand-written stand-in for a composed page, so it carries the AI notice. */
 function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data: PageData } {
-  return pageFromData(buildPageData(input), copy)
+  const data = buildPageData(input)
+  data.personalization.ai = true
+  return pageFromData(data, copy)
 }
 
 /** The page for this data and copy, with `data` as its data model. */

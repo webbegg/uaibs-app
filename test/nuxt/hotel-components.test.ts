@@ -40,6 +40,24 @@ describe('hotel meta labels', () => {
 })
 
 describe('hotel components', () => {
+  it('the notice claims AI only on composed pages (server-owned /personalization/ai)', async () => {
+    const notice = (w: Awaited<ReturnType<typeof render>>['w']) => w.find('[data-a2ui-type="PersonalizationNotice"]')
+    const composed = await render('family-de')
+    expect(notice(composed.w).text()).toContain('Diese Seite wurde mit KI zusammengestellt')
+    expect(notice(composed.w).text()).toContain('Standardseite anzeigen')
+    composed.w.unmount()
+
+    const standard = await render('family-de', d => void (d.personalization.ai = false))
+    expect(notice(standard.w).text()).not.toContain('KI')
+    expect(notice(standard.w).text()).toContain('Passend zu Ihrer Suche')
+    expect(notice(standard.w).text()).not.toContain('Standardseite anzeigen')
+    standard.w.unmount()
+
+    const cold = await render('cold-start', d => void Object.assign(d.personalization, { ai: false, signals: [] }))
+    expect(notice(cold.w).exists()).toBe(false)
+    cold.w.unmount()
+  })
+
   it('drops image URLs that are not http(s) or data', async () => {
     const { w } = await render('family-de', (data) => {
       for (const asset of Object.values(data.assets)) asset.url = 'javascript:alert(1)'

@@ -193,7 +193,13 @@ function review(text: string, data: PageData): { messages: unknown[], problems: 
   return { messages, problems: checkPage(messages, data).map(v => v.message) }
 }
 
-function withData(messages: unknown[], data: PageData): unknown[] {
+/** The model's page with the server data, marked as composed with AI. */
+function withData(messages: unknown[], serverData: PageData): { messages: unknown[], data: PageData } {
+  const data = { ...serverData, personalization: { ...serverData.personalization, ai: true } }
+  return { data, messages: withDataModel(messages, data) }
+}
+
+function withDataModel(messages: unknown[], data: PageData): unknown[] {
   return messages.map((m) => {
     const message = m as { createSurface?: Record<string, unknown> }
     return message.createSurface ? { ...message, createSurface: { ...message.createSurface, dataModel: data } } : m
@@ -214,7 +220,7 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
   const hit = cache?.get(key)
   // Same brief, so the same page; checked again against this visitor's data.
   if (hit && !checkPage(hit, data).length) {
-    return { messages: withData(hit, data), data, intent, source: 'model', cached: true, attempts: [] }
+    return { ...withData(hit, data), intent, source: 'model', cached: true, attempts: [] }
   }
   if (options.allowModelCall && !options.allowModelCall()) return fallback('rate-limited', [])
 
@@ -252,7 +258,7 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
     attempts.push({ problems })
     if (!problems.length) {
       cache?.set(key, messages)
-      return { messages: withData(messages, data), data, intent, source: 'model', cached: false, attempts }
+      return { ...withData(messages, data), intent, source: 'model', cached: false, attempts }
     }
     conversation.push(
       { role: 'assistant', content: text },
