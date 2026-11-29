@@ -67,12 +67,12 @@ export function systemPrompt(): string {
 Answer with one short sentence, then one <a2ui> block that creates the surface "page".
 
 ## The page
-1. root = Column([notice, hero, ...sections]): the notice first, then the hero, then the sections you choose.
+1. root = Column([notice, hero, booking, layout]), with layout = BookingLayout([...main sections], [...side sections]). Main sections: offers, rooms, experiences, reviews. Side sections, in this order when used: quote, local, trust.
 2. notice = PersonalizationNotice($/personalization/signals, Event("optOutPersonalization")). Always.
 3. hero = HotelHero(headline, subhead, $/hotel, $/assets/<id>, mood, cta). Pick the asset id from the brief that best fits the visitor. The cta is optional: Button(label, "primary", Event("scrollTo", {section: "<a section variable>"})) with label = Text("...").
-4. Sections. Choose and order three to seven by what matters most to this visitor; leave out those the brief marks unavailable:
+4. Sections. Choose two to four main sections and order them by what matters most to this visitor; add the side sections that apply. Leave out those the brief marks unavailable:
    - booking = BookingWidget($/booking, Event("searchAvailability", {booking: $/booking}))
-   - quote = RateSummary($/quote, Event("startBooking", {quote: $/quote})), only when a quote is available
+   - quote = RateSummary($/quote, $/hotel, $/booking, Event("startBooking", {quote: $/quote})), only when a quote is available
    - offers = OfferGrid(title, _template($/offers, offer_card)) with offer_card = OfferCard($, pitch, Event("viewOffer", {offerId: $id}))
    - rooms = RoomList(title, _template($/rooms, room_card)) with room_card = RoomCard($, pitch, $/choice, Event("selectRoom", {roomId: $id, booking: $/booking, choice: $/choice}))
    - experiences = ExperienceGrid(title, _template($/experiences, experience_card)) with experience_card = ExperienceCard($, pitch)

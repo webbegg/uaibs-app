@@ -144,10 +144,20 @@ export const PersonalizationNoticeApi = {
   }).strict()
 } satisfies ComponentApi
 
+export const BookingLayoutApi = {
+  name: 'BookingLayout',
+  schema: z.object({
+    main: children('The main column: RoomList, OfferGrid, ExperienceGrid and ReviewHighlights, in the order you choose.'),
+    aside: children('The side panel, sticky on wide screens: RateSummary (when a quote exists), LocalInfo, TrustBar.')
+  }).strict()
+} satisfies ComponentApi
+
 export const RateSummaryApi = {
   name: 'RateSummary',
   schema: z.object({
     quote: bound('The quote to show, all taxes included: bind to `/quote`.'),
+    hotel: bound('Hotel facts (check-in/out times, address, phone): bind to `/hotel`.').optional(),
+    booking: bound('The stay (dates and guests): bind to `/booking`.').optional(),
     action: action('Event `startBooking` with the quote in its context. Needs a user click.').optional()
   }).strict()
 } satisfies ComponentApi
@@ -165,7 +175,8 @@ export const HOTEL_COMPONENT_APIS = [
   TrustBarApi,
   LocalInfoApi,
   PersonalizationNoticeApi,
-  RateSummaryApi
+  RateSummaryApi,
+  BookingLayoutApi
 ] as const
 
 /** Names of the basic components the hotel catalog also offers. */

@@ -137,6 +137,39 @@ describe('hotel components', () => {
     reversed.w.unmount()
   })
 
+  it('lays the page out with the search under the hero and a side panel', async () => {
+    const { w } = await render('business-madrid')
+    const root = w.find('[data-a2ui-id="root"]')
+    const top = root.element.children
+    expect([...top].map(e => (e as HTMLElement).dataset.a2uiType)).toEqual(['PersonalizationNotice', 'HotelHero', 'BookingWidget', 'BookingLayout'])
+    const aside = w.find('[data-a2ui-type="BookingLayout"] aside')
+    expect(aside.findAll('[data-a2ui-type]').map(e => e.attributes('data-a2ui-type'))).toEqual(['RateSummary', 'LocalInfo', 'TrustBar'])
+    expect(w.find('[data-a2ui-type="BookingLayout"] [data-slot="main"] [data-a2ui-type="RoomList"]').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('reservation summary shows the stay, the hotel times and the chosen rate', async () => {
+    const { w, surface } = await render('business-madrid')
+    const data = surface.dataModel.get('/') as PageData
+    const text = w.find('[data-a2ui-type="RateSummary"]').text()
+    expect(text).toContain(data.hotel.checkInTime)
+    expect(text).toContain(data.hotel.checkOutTime)
+    expect(text).toContain(data.hotel.phone)
+    expect(text).toContain(data.quote!.roomName)
+    expect(text).toContain(createHotelMeta('es-ES').money(data.quote!.totalCents))
+    w.unmount()
+  })
+
+  it('reservation summary without a quote asks for a room and rate', async () => {
+    const { w } = await render('business-madrid', (data) => {
+      data.quote = undefined
+    })
+    const summary = w.find('[data-a2ui-type="RateSummary"]')
+    expect(summary.text()).toContain('Elige habitación y tarifa para continuar')
+    expect(summary.find('button').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('rate summary says free cancellation even when the hours are unknown', async () => {
     const { w } = await render('business-madrid', (data) => {
       data.quote!.freeCancellationHours = undefined

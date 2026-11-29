@@ -20,7 +20,11 @@ const event = (name: string, context?: Record<string, unknown>) => ({ event: { n
 
 export interface PageCopy {
   hero: { headline: string, subhead?: string, asset: string, mood?: string, cta?: string }
-  /** Section order below the hero (the composer's main layout decision). */
+  /**
+   * The sections the page shows and their order (the composer's main layout
+   * decision). The search bar always sits under the hero; the summary, local
+   * info and trust bar go to the side panel, the rest to the main column.
+   */
   sections: Array<'booking' | 'quote' | 'offers' | 'rooms' | 'experiences' | 'local' | 'reviews' | 'trust'>
   titles: Partial<Record<'offers' | 'rooms' | 'experiences' | 'reviews' | 'local', string>>
   offerPitch?: string
@@ -51,8 +55,12 @@ export function pageFromData(data: PageData, copy: PageCopy): { messages: unknow
     booking: 'booking', quote: 'quote', offers: 'offers', rooms: 'rooms',
     experiences: 'experiences', local: 'local', reviews: 'reviews', trust: 'trust'
   }
+  const ASIDE: Array<PageCopy['sections'][number]> = ['quote', 'local', 'trust']
+  const main = copy.sections.filter(s => s !== 'booking' && !ASIDE.includes(s)).map(s => sectionIds[s])
+  const aside = copy.sections.filter(s => ASIDE.includes(s)).map(s => sectionIds[s])
   const components: Component[] = [
-    { id: 'root', component: 'Column', children: ['notice', 'hero', ...copy.sections.map(s => sectionIds[s])] },
+    { id: 'root', component: 'Column', children: ['notice', 'hero', ...(copy.sections.includes('booking') ? ['booking'] : []), 'layout'] },
+    { id: 'layout', component: 'BookingLayout', main, aside },
     { id: 'notice', component: 'PersonalizationNotice', signals: at('/personalization/signals'), optOut: event('optOutPersonalization') },
     {
       id: 'hero',
@@ -65,7 +73,7 @@ export function pageFromData(data: PageData, copy: PageCopy): { messages: unknow
       ...(copy.hero.cta ? { cta: 'hero_cta' } : {})
     },
     { id: 'booking', component: 'BookingWidget', booking: at('/booking'), action: event('searchAvailability', { booking: at('/booking') }) },
-    { id: 'quote', component: 'RateSummary', quote: at('/quote'), action: event('startBooking', { quote: at('/quote') }) },
+    { id: 'quote', component: 'RateSummary', quote: at('/quote'), hotel: at('/hotel'), booking: at('/booking'), action: event('startBooking', { quote: at('/quote') }) },
     { id: 'offers', component: 'OfferGrid', ...(copy.titles.offers ? { title: copy.titles.offers } : {}), children: { componentId: 'offer_card', path: '/offers' } },
     { id: 'offer_card', component: 'OfferCard', offer: at(''), ...(copy.offerPitch ? { pitch: copy.offerPitch } : {}), action: event('viewOffer', { offerId: at('id') }) },
     { id: 'rooms', component: 'RoomList', ...(copy.titles.rooms ? { title: copy.titles.rooms } : {}), children: { componentId: 'room_card', path: '/rooms' } },
@@ -85,7 +93,7 @@ export function pageFromData(data: PageData, copy: PageCopy): { messages: unknow
   // Keep only the components the page uses (sections not listed are dropped).
   // A card stays only with its grid.
   const cards: Partial<Record<PageCopy['sections'][number], string>> = { offers: 'offer_card', rooms: 'room_card', experiences: 'experience_card' }
-  const used = new Set(['root', 'notice', 'hero', 'hero_cta', 'hero_cta_label', ...copy.sections.flatMap(s => [sectionIds[s], cards[s] ?? []].flat())])
+  const used = new Set(['root', 'layout', 'notice', 'hero', 'hero_cta', 'hero_cta_label', ...copy.sections.flatMap(s => [sectionIds[s], cards[s] ?? []].flat())])
   return {
     data,
     messages: [{

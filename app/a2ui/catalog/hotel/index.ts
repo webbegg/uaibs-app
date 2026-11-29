@@ -1,6 +1,7 @@
 import { Catalog } from '@a2ui/web_core'
 import { BASIC_FUNCTIONS } from '@a2ui/web_core/catalogs/basic/v1'
 import {
+  BookingLayoutApi,
   BookingWidgetApi,
   ExperienceCardApi,
   ExperienceGridApi,
@@ -19,6 +20,7 @@ import {
 } from '#shared/a2ui/hotel-catalog'
 import { createVueComponent } from '../types'
 import { nuxtUiBasicCatalog } from '../basic'
+import BookingLayout from './BookingLayout.vue'
 import BookingWidget from './BookingWidget.vue'
 import ExperienceCard from './ExperienceCard.vue'
 import HotelHero from './HotelHero.vue'
@@ -49,7 +51,8 @@ export const hotelCatalog = new Catalog(
     createVueComponent(TrustBarApi, TrustBar),
     createVueComponent(LocalInfoApi, LocalInfo),
     createVueComponent(PersonalizationNoticeApi, PersonalizationNotice),
-    createVueComponent(RateSummaryApi, RateSummary)
+    createVueComponent(RateSummaryApi, RateSummary),
+    createVueComponent(BookingLayoutApi, BookingLayout)
   ],
   BASIC_FUNCTIONS
 )
