@@ -78,7 +78,9 @@ function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data
     )
   }
   // Keep only the components the page uses (sections not listed are dropped).
-  const used = new Set(['root', 'notice', 'hero', 'hero_cta', 'hero_cta_label', 'offer_card', 'room_card', 'experience_card', ...copy.sections.map(s => sectionIds[s])])
+  // A card stays only with its grid.
+  const cards: Partial<Record<PageCopy['sections'][number], string>> = { offers: 'offer_card', rooms: 'room_card', experiences: 'experience_card' }
+  const used = new Set(['root', 'notice', 'hero', 'hero_cta', 'hero_cta_label', ...copy.sections.flatMap(s => [sectionIds[s], cards[s] ?? []].flat())])
   return {
     data,
     messages: [{
