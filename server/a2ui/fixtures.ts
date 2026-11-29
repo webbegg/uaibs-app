@@ -62,11 +62,11 @@ function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data
     { id: 'booking', component: 'BookingWidget', booking: at('/booking'), action: event('searchAvailability', { booking: at('/booking') }) },
     { id: 'quote', component: 'RateSummary', quote: at('/quote'), action: event('startBooking', { quote: at('/quote') }) },
     { id: 'offers', component: 'OfferGrid', ...(copy.titles.offers ? { title: copy.titles.offers } : {}), children: { componentId: 'offer_card', path: '/offers' } },
-    { id: 'offer_card', component: 'OfferCard', offer: at('.'), ...(copy.offerPitch ? { pitch: copy.offerPitch } : {}), action: event('viewOffer', { offerId: at('id') }) },
+    { id: 'offer_card', component: 'OfferCard', offer: at(''), ...(copy.offerPitch ? { pitch: copy.offerPitch } : {}), action: event('viewOffer', { offerId: at('id') }) },
     { id: 'rooms', component: 'RoomList', ...(copy.titles.rooms ? { title: copy.titles.rooms } : {}), children: { componentId: 'room_card', path: '/rooms' } },
-    { id: 'room_card', component: 'RoomCard', room: at('.'), ...(copy.roomPitch ? { pitch: copy.roomPitch } : {}), action: event('selectRoom', { roomId: at('id') }) },
+    { id: 'room_card', component: 'RoomCard', room: at(''), ...(copy.roomPitch ? { pitch: copy.roomPitch } : {}), action: event('selectRoom', { roomId: at('id') }) },
     { id: 'experiences', component: 'ExperienceGrid', ...(copy.titles.experiences ? { title: copy.titles.experiences } : {}), children: { componentId: 'experience_card', path: '/experiences' } },
-    { id: 'experience_card', component: 'ExperienceCard', experience: at('.'), ...(copy.experiencePitch ? { pitch: copy.experiencePitch } : {}) },
+    { id: 'experience_card', component: 'ExperienceCard', experience: at(''), ...(copy.experiencePitch ? { pitch: copy.experiencePitch } : {}) },
     { id: 'local', component: 'LocalInfo', weather: at('/weather'), ...(copy.localNote ? { note: copy.localNote } : {}) },
     { id: 'reviews', component: 'ReviewHighlights', ...(copy.titles.reviews ? { title: copy.titles.reviews } : {}), reviews: at('/reviews') },
     { id: 'trust', component: 'TrustBar', badges: ['bestPrice', 'securePayment', 'directSupport'], ...(data.quote ? { freeCancellation: at('/quote/freeCancellation') } : {}) }
@@ -95,14 +95,14 @@ function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data
 
 export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], data: PageData }> = {
   'family-de': () => page(fromPersona('family-de'), {
-    hero: { headline: 'Ein Sommer, an den sich die Kinder erinnern', subhead: 'Kinderclub, Familiensuiten und der Pool nur ein paar Schritte vom Strand.', asset: 'mallorca-hero-pool', mood: 'sunny', cta: 'Familiensuiten ansehen' },
+    hero: { headline: 'Ein Sommer, an den sich die Kinder erinnern', subhead: 'Kinderclub, Familiensuiten und der Pool nur ein paar Schritte vom Strand.', asset: 'mallorca_hero_pool', mood: 'sunny', cta: 'Familiensuiten ansehen' },
     sections: ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
     titles: { rooms: 'Zimmer für Ihre Familie', offers: 'Angebote für Ihren Aufenthalt', experiences: 'Für Groß und Klein', reviews: 'Das sagen Familien' },
     roomPitch: 'Platz für alle, damit auch die Eltern zur Ruhe kommen.',
     offerPitch: 'Weniger planen, mehr Urlaub mit der ganzen Familie.'
   }),
   'business-madrid': () => page(fromPersona('business-madrid'), {
-    hero: { headline: 'Bienvenido de nuevo a Madrid', subhead: 'A un paseo del recinto ferial, con espacio de coworking y salida tardía.', asset: 'madrid-lobby', mood: 'calm' },
+    hero: { headline: 'Bienvenido de nuevo a Madrid', subhead: 'A un paseo del recinto ferial, con espacio de coworking y salida tardía.', asset: 'madrid_lobby', mood: 'calm' },
     sections: ['quote', 'booking', 'offers', 'rooms', 'local', 'trust'],
     titles: { offers: 'Para tu viaje de trabajo', rooms: 'Habitaciones' },
     offerPitch: 'Trabaja entre reuniones y sal sin prisas.',
@@ -110,7 +110,7 @@ export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], da
     localNote: 'Previsión para tu llegada.'
   }),
   'couple-fr': () => page(fromPersona('couple-fr'), {
-    hero: { headline: 'Un week-end à deux face à la mer', subhead: 'Hôtel réservé aux adultes, spa et cuisine de la Costa Brava.', asset: 'costabrava-terrace', mood: 'cosy', cta: 'Voir les suites' },
+    hero: { headline: 'Un week-end à deux face à la mer', subhead: 'Hôtel réservé aux adultes, spa et cuisine de la Costa Brava.', asset: 'costabrava_terrace', mood: 'cosy', cta: 'Voir les suites' },
     sections: ['offers', 'rooms', 'experiences', 'local', 'reviews', 'booking', 'trust'],
     titles: { offers: 'Escapades à deux', rooms: 'Chambres avec vue', experiences: 'À vivre sur place', reviews: 'Ils ont aimé' },
     offerPitch: 'Le temps de ralentir, ensemble.',
@@ -118,7 +118,7 @@ export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], da
     experiencePitch: 'Un moment à partager.'
   }),
   'cold-start': () => page(fromPersona('cold-start'), {
-    hero: { headline: 'Stay in the heart of Seville', subhead: 'A boutique hotel with an Andalusian patio, steps from the old town.', asset: 'sevilla-patio', mood: 'calm' },
+    hero: { headline: 'Stay in the heart of Seville', subhead: 'A boutique hotel with an Andalusian patio, steps from the old town.', asset: 'sevilla_patio', mood: 'calm' },
     sections: ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
     titles: { rooms: 'Rooms', offers: 'Offers', experiences: 'Things to do', reviews: 'Guest reviews' }
   })
