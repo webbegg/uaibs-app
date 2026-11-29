@@ -39,6 +39,8 @@ useSeoMeta({
       </template>
 
       <template #right>
+        <PersonaSwitcher v-if="$config.public.personaSwitcher" />
+
         <UColorModeButton />
 
         <UButton

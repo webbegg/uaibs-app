@@ -21,6 +21,14 @@ export default defineNuxtConfig({
     }
   },
 
+  runtimeConfig: {
+    public: {
+      // Demo persona switcher (mock visitor profiles). On in dev; set
+      // NUXT_PUBLIC_PERSONA_SWITCHER=true to show it in a deployed demo.
+      personaSwitcher: process.env.NODE_ENV !== 'production'
+    }
+  },
+
   // Hybrid rendering: public pages are server-rendered (SEO, fast first paint);
   // the booking flow runs client-only.
   routeRules: {

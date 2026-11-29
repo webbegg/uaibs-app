@@ -1,0 +1,181 @@
+// Mock data for the hotel network. Facts only: prices, capacity, terms and
+// image URLs live here and reach the page through tools, never through the LLM.
+
+export type Board = 'RO' | 'BB' | 'HB' | 'AI'
+
+export interface Hotel {
+  id: string
+  name: string
+  city: string
+  country: string
+  /** Legal entity operating the hotel (consent is per brand). */
+  brand: string
+  tags: string[]
+  /** Monthly average max temperature, Jan..Dec (mock climate). */
+  climateC: number[]
+  /** Months (1-12) priced as high season. */
+  highSeason: number[]
+  boards: Board[]
+}
+
+export interface Room {
+  id: string
+  hotelId: string
+  name: string
+  maxOccupancy: number
+  adultsOnly: boolean
+  units: number
+  baseNightlyCents: number
+  tags: string[]
+}
+
+export interface RatePlan {
+  id: 'flex' | 'non-refundable'
+  name: string
+  priceFactor: number
+  freeCancellation: boolean
+  /** Hours before check-in until which cancellation is free. */
+  freeCancellationHours?: number
+}
+
+export interface Offer {
+  id: string
+  hotelId: string
+  name: string
+  tags: string[]
+  validFrom: string
+  validTo: string
+  minNights: number
+  /** What the offer includes, as facts the composer may reference. */
+  includes: string[]
+  board?: Board
+  discountPct?: number
+}
+
+export interface Asset {
+  id: string
+  hotelId: string
+  url: string
+  alt: string
+  tags: string[]
+  /** Must stay false for photos that depict real rooms (policy). */
+  aiGenerated: false
+  credit: string
+}
+
+export interface Experience {
+  id: string
+  hotelId: string
+  name: string
+  tags: string[]
+  durationMin: number
+  priceCents?: number
+}
+
+export const HOTELS: Hotel[] = [
+  {
+    id: 'uai-mallorca-family',
+    name: 'UAI Alcúdia Family Resort',
+    city: 'Alcúdia',
+    country: 'ES',
+    brand: 'UAI Resorts S.L.',
+    tags: ['family', 'beach', 'resort', 'pool'],
+    climateC: [15, 15, 17, 20, 24, 28, 31, 31, 28, 24, 19, 16],
+    highSeason: [6, 7, 8],
+    boards: ['RO', 'BB', 'HB', 'AI']
+  },
+  {
+    id: 'uai-madrid-ifema',
+    name: 'UAI Madrid Campo de las Naciones',
+    city: 'Madrid',
+    country: 'ES',
+    brand: 'UAI Urban Hotels S.A.',
+    tags: ['business', 'city', 'convention', 'coworking'],
+    climateC: [10, 12, 16, 18, 22, 28, 32, 31, 27, 20, 14, 10],
+    highSeason: [5, 6, 9, 10],
+    boards: ['RO', 'BB']
+  },
+  {
+    id: 'uai-costabrava-spa',
+    name: 'UAI Begur Adults-Only Spa',
+    city: 'Begur',
+    country: 'ES',
+    brand: 'UAI Resorts S.L.',
+    tags: ['couple', 'adults-only', 'spa', 'gastronomy', 'beach'],
+    climateC: [13, 14, 16, 18, 21, 25, 28, 28, 25, 21, 17, 14],
+    highSeason: [6, 7, 8, 9],
+    boards: ['RO', 'BB', 'HB']
+  },
+  {
+    id: 'uai-sevilla-centro',
+    name: 'UAI Sevilla Santa Cruz',
+    city: 'Sevilla',
+    country: 'ES',
+    brand: 'UAI Urban Hotels S.A.',
+    tags: ['city', 'culture', 'boutique'],
+    climateC: [16, 18, 22, 24, 28, 33, 36, 36, 32, 26, 20, 17],
+    highSeason: [3, 4, 5, 10],
+    boards: ['RO', 'BB']
+  }
+]
+
+export const ROOMS: Room[] = [
+  { id: 'mallorca-double-garden', hotelId: 'uai-mallorca-family', name: 'Garden Double', maxOccupancy: 3, adultsOnly: false, units: 40, baseNightlyCents: 14_000, tags: ['garden'] },
+  { id: 'mallorca-family-suite', hotelId: 'uai-mallorca-family', name: 'Family Suite', maxOccupancy: 5, adultsOnly: false, units: 18, baseNightlyCents: 24_000, tags: ['family', 'two-bedrooms'] },
+  { id: 'mallorca-swimup-family', hotelId: 'uai-mallorca-family', name: 'Swim-up Family Room', maxOccupancy: 4, adultsOnly: false, units: 6, baseNightlyCents: 29_000, tags: ['family', 'pool'] },
+  { id: 'madrid-standard', hotelId: 'uai-madrid-ifema', name: 'Standard King', maxOccupancy: 2, adultsOnly: false, units: 120, baseNightlyCents: 11_000, tags: ['desk'] },
+  { id: 'madrid-executive', hotelId: 'uai-madrid-ifema', name: 'Executive Room', maxOccupancy: 2, adultsOnly: false, units: 30, baseNightlyCents: 16_000, tags: ['desk', 'lounge-access', 'business'] },
+  { id: 'costabrava-sea-view', hotelId: 'uai-costabrava-spa', name: 'Sea View Double', maxOccupancy: 2, adultsOnly: true, units: 24, baseNightlyCents: 21_000, tags: ['sea-view', 'romantic'] },
+  { id: 'costabrava-spa-suite', hotelId: 'uai-costabrava-spa', name: 'Spa Suite with Private Terrace', maxOccupancy: 2, adultsOnly: true, units: 6, baseNightlyCents: 34_000, tags: ['spa', 'terrace', 'romantic'] },
+  { id: 'sevilla-patio', hotelId: 'uai-sevilla-centro', name: 'Patio Double', maxOccupancy: 2, adultsOnly: false, units: 20, baseNightlyCents: 13_000, tags: ['patio'] },
+  { id: 'sevilla-junior-suite', hotelId: 'uai-sevilla-centro', name: 'Junior Suite', maxOccupancy: 3, adultsOnly: false, units: 8, baseNightlyCents: 19_000, tags: ['rooftop-view'] }
+]
+
+export const RATE_PLANS: RatePlan[] = [
+  { id: 'flex', name: 'Flexible', priceFactor: 1, freeCancellation: true, freeCancellationHours: 48 },
+  { id: 'non-refundable', name: 'Non-refundable', priceFactor: 0.9, freeCancellation: false }
+]
+
+/** Board supplement per guest and night. */
+export const BOARD_CENTS: Record<Board, number> = { RO: 0, BB: 1_800, HB: 4_200, AI: 7_500 }
+
+/** High-season price multiplier. */
+export const HIGH_SEASON_FACTOR = 1.35
+
+export const OFFERS: Offer[] = [
+  { id: 'mallorca-half-board-family', hotelId: 'uai-mallorca-family', name: 'Family Half Board', tags: ['family', 'board'], validFrom: '2027-05-01', validTo: '2027-10-31', minNights: 5, includes: ['half-board', 'kids-club'], board: 'HB', discountPct: 10 },
+  { id: 'mallorca-kids-stay-free', hotelId: 'uai-mallorca-family', name: 'Kids Stay Free', tags: ['family', 'kids'], validFrom: '2027-09-01', validTo: '2027-10-31', minNights: 3, includes: ['kids-free-under-12'] },
+  { id: 'madrid-work-and-stay', hotelId: 'uai-madrid-ifema', name: 'Work & Stay', tags: ['business', 'coworking'], validFrom: '2027-01-01', validTo: '2027-12-31', minNights: 1, includes: ['coworking-pass', 'late-checkout-14h', 'breakfast'], board: 'BB' },
+  { id: 'costabrava-spa-escape', hotelId: 'uai-costabrava-spa', name: 'Spa Escape for Two', tags: ['couple', 'spa'], validFrom: '2027-03-01', validTo: '2027-11-30', minNights: 2, includes: ['spa-circuit', 'couples-massage', 'breakfast'], board: 'BB' },
+  { id: 'costabrava-gastro-weekend', hotelId: 'uai-costabrava-spa', name: 'Gastronomy Weekend', tags: ['couple', 'gastronomy'], validFrom: '2027-03-01', validTo: '2027-11-30', minNights: 2, includes: ['tasting-menu', 'wine-pairing'] },
+  { id: 'sevilla-culture-pass', hotelId: 'uai-sevilla-centro', name: 'Culture Pass', tags: ['culture', 'city'], validFrom: '2027-01-01', validTo: '2027-12-31', minNights: 2, includes: ['alcazar-tickets', 'breakfast'], board: 'BB' }
+]
+
+// Placeholder images until real, licensed hotel photography is added.
+// They depict nothing real, so `aiGenerated: false` is honest for them too.
+function placeholder(text: string): string {
+  return `https://placehold.co/1600x900/webp?text=${encodeURIComponent(text)}`
+}
+
+export const ASSETS: Asset[] = [
+  { id: 'mallorca-hero-pool', hotelId: 'uai-mallorca-family', url: placeholder('Family pool'), alt: 'Large family pool with shallow area and loungers', tags: ['hero', 'pool', 'family'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'mallorca-kids-club', hotelId: 'uai-mallorca-family', url: placeholder('Kids club'), alt: 'Kids club playroom with craft tables', tags: ['kids', 'family'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'mallorca-beach', hotelId: 'uai-mallorca-family', url: placeholder('Alcudia beach'), alt: 'Shallow sandy beach in front of the resort', tags: ['hero', 'beach'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'madrid-lobby', hotelId: 'uai-madrid-ifema', url: placeholder('Madrid lobby'), alt: 'Hotel lobby with a coworking area', tags: ['hero', 'business', 'coworking'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'madrid-executive-room', hotelId: 'uai-madrid-ifema', url: placeholder('Executive room'), alt: 'Executive room with a large desk', tags: ['room', 'business'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'costabrava-terrace', hotelId: 'uai-costabrava-spa', url: placeholder('Sea terrace'), alt: 'Private terrace overlooking the sea at sunset', tags: ['hero', 'romantic', 'couple'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'costabrava-spa', hotelId: 'uai-costabrava-spa', url: placeholder('Spa'), alt: 'Indoor spa pool with stone walls', tags: ['spa', 'couple'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'costabrava-restaurant', hotelId: 'uai-costabrava-spa', url: placeholder('Restaurant'), alt: 'Restaurant table set for a tasting menu', tags: ['gastronomy'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'sevilla-patio', hotelId: 'uai-sevilla-centro', url: placeholder('Sevilla patio'), alt: 'Andalusian patio with tiles and plants', tags: ['hero', 'culture'], aiGenerated: false, credit: 'placeholder' }
+]
+
+export const EXPERIENCES: Experience[] = [
+  { id: 'mallorca-kids-club', hotelId: 'uai-mallorca-family', name: 'Kids Club (4–12)', tags: ['family', 'kids'], durationMin: 240 },
+  { id: 'mallorca-snorkel', hotelId: 'uai-mallorca-family', name: 'Family snorkel trip', tags: ['family', 'sea', 'outdoor'], durationMin: 180, priceCents: 3_500 },
+  { id: 'madrid-coworking', hotelId: 'uai-madrid-ifema', name: 'Coworking day pass', tags: ['business', 'coworking'], durationMin: 600, priceCents: 2_000 },
+  { id: 'madrid-gym-early', hotelId: 'uai-madrid-ifema', name: 'Gym from 6:00', tags: ['business', 'wellness'], durationMin: 60 },
+  { id: 'costabrava-tasting-menu', hotelId: 'uai-costabrava-spa', name: 'Seven-course tasting menu', tags: ['gastronomy', 'couple'], durationMin: 150, priceCents: 9_500 },
+  { id: 'costabrava-couples-massage', hotelId: 'uai-costabrava-spa', name: 'Couples massage', tags: ['spa', 'couple'], durationMin: 60, priceCents: 14_000 },
+  { id: 'costabrava-kayak', hotelId: 'uai-costabrava-spa', name: 'Sunset kayak to the coves', tags: ['outdoor', 'sea', 'couple'], durationMin: 120, priceCents: 4_500 },
+  { id: 'sevilla-flamenco', hotelId: 'uai-sevilla-centro', name: 'Flamenco night', tags: ['culture'], durationMin: 90, priceCents: 3_000 }
+]
