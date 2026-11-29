@@ -69,9 +69,11 @@ export function buildPageData(input: PageDataInput): PageData {
       freeCancellation: q.freeCancellation,
       ...(q.freeCancellationHours === undefined ? {} : { freeCancellationHours: q.freeCancellationHours })
     }))
-  const photosFor = (tags: string[]) => {
-    const tagged = assets.filter(a => a.tags.some(t => tags.includes(t)))
-    return (tagged.length ? tagged : assets).slice(0, 3).map(a => ({ url: a.url, alt: a.alt }))
+  // A room shows its own photos first, then the hotel's (hero first).
+  const photosFor = (roomId: string) => {
+    const own = assets.filter(a => a.tags.includes(roomId))
+    const hotelShots = assets.filter(a => !a.tags.includes('room')).sort((a, b) => Number(b.tags.includes('hero')) - Number(a.tags.includes('hero')))
+    return [...own, ...hotelShots].slice(0, 3).map(a => ({ url: a.url, alt: a.alt }))
   }
 
   let rooms: RoomView[]
@@ -88,7 +90,7 @@ export function buildPageData(input: PageDataInput): PageData {
         adultsOnly: r.adultsOnly,
         tags: r.tags,
         ...roomFacts(r.roomId),
-        photos: photosFor(['room', ...r.tags]),
+        photos: photosFor(r.roomId),
         fromTotal: { amountCents: best.totalCents, nights: best.nights },
         unitsLeft: r.unitsLeft,
         rates
@@ -97,7 +99,7 @@ export function buildPageData(input: PageDataInput): PageData {
   } else {
     // No stay yet: show the rooms, unpriced (a price needs dates and a party).
     rooms = searchAvailability({ hotelId: hotel.id, checkIn: '2027-01-12', checkOut: '2027-01-13', adults: 1, children: [] })
-      .map(r => ({ id: r.roomId, name: r.name, maxOccupancy: r.maxOccupancy, adultsOnly: r.adultsOnly, tags: r.tags, ...roomFacts(r.roomId), photos: photosFor(['room', ...r.tags]) }))
+      .map(r => ({ id: r.roomId, name: r.name, maxOccupancy: r.maxOccupancy, adultsOnly: r.adultsOnly, tags: r.tags, ...roomFacts(r.roomId), photos: photosFor(r.roomId) }))
   }
 
   const first = rooms[0]

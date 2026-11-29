@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPageData } from '../../server/a2ui/page-data'
 import { quoteRates } from '../../server/tools'
+import { ASSETS, ROOMS } from '../../server/mocks/network'
 
 const FAMILY = {
   hotelId: 'uai-mallorca-family',
@@ -52,6 +53,20 @@ describe('buildPageData', () => {
         .toEqual(quotes.map(q => `${q.board}:${q.ratePlanId}:${q.totalCents}`).sort())
     }
     expect(data.choice).toEqual({})
+  })
+
+  it('shows each room its own photos first', () => {
+    const data = buildPageData(FAMILY)
+    const firsts = data.rooms.map(r => r.photos[0]!.url)
+    expect(new Set(firsts).size).toBe(firsts.length)
+  })
+
+  it('uses licensed stock photos with credits, no placeholders', () => {
+    for (const asset of ASSETS) {
+      expect(asset.url).toMatch(/^https:\/\/images\.pexels\.com\/photos\/\d+\//)
+      expect(asset.credit).toMatch(/^Photo by .+ on Pexels \(https:\/\/www\.pexels\.com\/photo\/\d+\/\)$/)
+    }
+    for (const room of ROOMS) expect(ASSETS.some(a => a.tags.includes(room.id)), room.id).toBe(true)
   })
 
   it('has no rates or free units without a stay', () => {

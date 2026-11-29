@@ -43,7 +43,6 @@ const year = new Date().getFullYear()
 
       <template #right>
         <PersonaSwitcher v-if="$config.public.personaSwitcher" />
-        <UColorModeButton />
       </template>
     </UHeader>
 
