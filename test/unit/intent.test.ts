@@ -66,6 +66,15 @@ describe('inferIntent', () => {
     expect(inferIntent(solo)).toMatchObject({ segment: 'business', hotelId: 'uai-madrid-ifema' })
   })
 
+  it('matches campaign themes as whole words only', () => {
+    const spain = input('cold-start')
+    spain.ctx.referrer = { kind: 'ad', utm: { utm_campaign: 'spain-summer' } }
+    expect(inferIntent(spain)).toMatchObject({ segment: 'neutral', reasons: [], tiers: [] })
+    const spa = input('cold-start')
+    spa.ctx.referrer = { kind: 'email', utm: { utm_campaign: 'newsletter_spa_weekend' } }
+    expect(inferIntent(spa)).toMatchObject({ segment: 'couple', reasons: [{ code: 'campaign', theme: 'couple', via: 'email' }] })
+  })
+
   it('is deterministic', () => {
     expect(inferIntent(input('family-de'))).toEqual(inferIntent(input('family-de')))
   })
@@ -82,6 +91,18 @@ describe('reasonText', () => {
     expect(reasonText(business.reasons[0]!, 'es-ES')).toBe('Tus 3 estancias anteriores en hoteles de la red (con tu consentimiento)')
     const couple = inferIntent(input('couple-fr'))
     expect(reasonText(couple.reasons[0]!, 'fr-FR')).toBe('Vous avez consulté : Spa Suite with Private Terrace, Seven-course tasting menu')
+  })
+
+  it('uses singular forms and names the referrer kind', () => {
+    const solo = input('cold-start')
+    solo.session.searches.push({ checkIn: '2027-03-23', checkOut: '2027-03-24', adults: 1, children: [], at: '2027-03-15T12:00:00+00:00' })
+    expect(reasonText(inferIntent(solo).reasons[0]!, 'en-GB')).toBe('Your search: 1 adult, 1 night in March')
+    const kid = input('cold-start')
+    kid.session.searches.push({ checkIn: '2027-07-10', checkOut: '2027-07-12', adults: 2, children: [4], at: '2027-03-15T12:00:00+00:00' })
+    expect(reasonText(inferIntent(kid).reasons[0]!, 'es-ES')).toBe('Tu búsqueda: 2 adultos, 1 niño, 2 noches en julio')
+    expect(reasonText({ code: 'campaign', theme: 'family', via: 'email' }, 'en-GB')).toBe('You came from an email about family holidays')
+    expect(reasonText({ code: 'campaign', theme: 'couple', via: 'social' }, 'fr-FR')).toBe('Vous venez d’une publication sur les escapades à deux')
+    expect(reasonText({ code: 'campaign', theme: 'business', via: 'link' }, 'de-DE')).toBe('Sie kamen über einen Link zu Geschäftsreisen')
   })
 
   it('falls back to English for other locales', () => {

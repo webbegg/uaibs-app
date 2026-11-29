@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { MessageProcessor, type ActionPayload } from '@a2ui/web_core'
+import { A2uiSurface } from '~/a2ui'
+import { hotelCatalog } from '~/a2ui/catalog/hotel'
+import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
+import type { PageData } from '#shared/hotel/page-data'
+import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import type { PersonaId } from '../../server/mocks/personas'
+
+type Messages = Array<{ createSurface: { dataModel: PageData, components: Array<Record<string, unknown>> } }>
+
+/** Renders a persona page, optionally changing its data model first. */
+async function render(persona: PersonaId, change?: (data: PageData) => void) {
+  const messages = structuredClone(PERSONA_SURFACES[persona]().messages) as Messages
+  change?.(messages[0]!.createSurface.dataModel)
+  const actions: ActionPayload[] = []
+  const processor = new MessageProcessor([hotelCatalog], action => void actions.push(action))
+  processor.processMessages(messages as never)
+  const surface = processor.getSurface('page')!
+  const w = await mountSuspended(A2uiSurface, { props: { surface } })
+  await flushPromises()
+  return { w, actions, surface }
+}
+
+describe('hotel meta labels', () => {
+  it('uses singular forms for one', () => {
+    const en = createHotelMeta('en-GB')
+    expect(en.t('minNights', { n: 1 })).toBe('Min. 1 night')
+    expect(en.t('minNights', { n: 5 })).toBe('Min. 5 nights')
+    expect(en.t('fromTotal', { price: '€90', n: 1 })).toBe('€90 for 1 night')
+    expect(en.t('totalIncl', { n: 1 })).toBe('Total for 1 night, taxes included')
+    expect(en.t('upTo', { n: 1 })).toBe('Up to 1 guest')
+    expect(createHotelMeta('de-DE').t('minNights', { n: 1 })).toBe('Mind. 1 Nacht')
+    expect(createHotelMeta('es-ES').t('totalIncl', { n: 1 })).toBe('Total por 1 noche, impuestos incluidos')
+    expect(createHotelMeta('fr-FR').t('fromTotal', { price: '90 €', n: 1 })).toBe('90 € pour 1 nuit')
+    expect(createHotelMeta('fr-FR').t('fromTotal', { price: '90 €', n: 2 })).toBe('90 € pour 2 nuits')
+  })
+})
+
+describe('hotel components', () => {
+  it('drops image URLs that are not http(s) or data', async () => {
+    const { w } = await render('family-de', (data) => {
+      for (const asset of Object.values(data.assets)) asset.url = 'javascript:alert(1)'
+      for (const room of data.rooms) room.photos = room.photos.map(p => ({ ...p, url: 'javascript:alert(1)' }))
+    })
+    expect(w.findAll('img').map(i => i.attributes('src'))).toEqual([])
+    w.unmount()
+  })
+
+  it('keeps https image URLs', async () => {
+    const { w } = await render('family-de')
+    const srcs = w.findAll('img').map(i => i.attributes('src'))
+    expect(srcs.length).toBeGreaterThan(0)
+    expect(srcs.every(s => s?.startsWith('https://'))).toBe(true)
+    w.unmount()
+  })
+
+  it('clickable room and offer cards work from the keyboard', async () => {
+    const { w, actions } = await render('family-de')
+    const room = w.find('[data-a2ui-type="RoomCard"]')
+    expect(room.attributes('role')).toBe('button')
+    expect(room.attributes('tabindex')).toBe('0')
+    await room.trigger('keydown', { key: 'Enter' })
+    const offer = w.find('[data-a2ui-type="OfferCard"]')
+    expect(offer.attributes('role')).toBe('button')
+    await offer.trigger('keydown', { key: ' ' })
+    await flushPromises()
+    expect(actions.map(a => a.name)).toEqual(['selectRoom', 'viewOffer'])
+    w.unmount()
+  })
+
+  it('does not show a discount that no price applies', async () => {
+    const { w } = await render('family-de')
+    expect(w.find('[data-a2ui-type="OfferCard"]').text()).not.toMatch(/−\d+%/)
+    w.unmount()
+  })
+
+  it('booking widget writes the guest count back to the data model', async () => {
+    const { w, surface } = await render('family-de')
+    const [adults] = w.findAll('[data-a2ui-type="BookingWidget"] input').filter(i => i.attributes('type') !== 'date')
+    await adults!.setValue('3')
+    await adults!.trigger('blur')
+    await flushPromises()
+    expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(3)
+    w.unmount()
+  })
+
+  it('booking widget clears check-out when check-in moves past it, and blocks search on bad dates', async () => {
+    const { w, surface } = await render('family-de')
+    const [checkIn] = w.findAll('[data-a2ui-type="BookingWidget"] input[type="date"]')
+    await checkIn!.setValue('2027-08-12')
+    await flushPromises()
+    expect(surface.dataModel.get('/booking')).toMatchObject({ checkIn: '2027-08-12', checkOut: '' })
+    w.unmount()
+
+    const reversed = await render('family-de', (data) => {
+      data.booking.checkOut = '2027-08-01'
+    })
+    expect(reversed.w.find('[data-a2ui-type="BookingWidget"] button[type="submit"]').attributes('disabled')).toBeDefined()
+    reversed.w.unmount()
+  })
+
+  it('rate summary says free cancellation even when the hours are unknown', async () => {
+    const { w } = await render('business-madrid', (data) => {
+      data.quote!.freeCancellationHours = undefined
+    })
+    const text = w.find('[data-a2ui-type="RateSummary"]').text()
+    expect(text).toContain('Cancelación gratuita')
+    expect(text).not.toContain('No reembolsable')
+    w.unmount()
+  })
+})

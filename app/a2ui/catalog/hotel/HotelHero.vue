@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ComponentNode } from '@a2ui/web_core'
+import { sanitizeMediaUrl, type ComponentNode } from '@a2ui/web_core'
 import type { AssetView } from '#shared/hotel/page-data'
 import type { A2uiComponentProps } from '../types'
 
@@ -11,6 +11,9 @@ const p = defineProps<A2uiComponentProps<{
   mood?: 'sunny' | 'calm' | 'cosy' | 'lively'
   cta?: ComponentNode
 }>>()
+
+// Only http(s) and data URLs reach <img src>, as in the basic Image component.
+const src = computed(() => sanitizeMediaUrl(p.props.asset?.url))
 
 const OVERLAY: Record<string, string> = {
   sunny: 'from-black/50 via-black/10 to-transparent',
@@ -26,9 +29,9 @@ const OVERLAY: Record<string, string> = {
     class="relative overflow-hidden rounded-xl min-h-80 flex items-end bg-elevated"
   >
     <img
-      v-if="p.props.asset?.url"
-      :src="p.props.asset.url"
-      :alt="p.props.asset.alt"
+      v-if="src"
+      :src="src"
+      :alt="p.props.asset?.alt"
       class="absolute inset-0 size-full object-cover"
       loading="eager"
     >

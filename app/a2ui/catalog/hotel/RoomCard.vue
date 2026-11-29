@@ -1,32 +1,35 @@
 <script setup lang="ts">
-import type { NodeAction } from '@a2ui/web_core'
+import { sanitizeMediaUrl, type NodeAction } from '@a2ui/web_core'
 import type { RoomView } from '#shared/hotel/page-data'
 import type { A2uiComponentProps } from '../types'
 import { useHotelMeta } from './meta'
-import { runAction } from './run-action'
+import { clickable } from './clickable'
 
 const p = defineProps<A2uiComponentProps<{ room?: RoomView, pitch?: string, action?: NodeAction }>>()
 const { t, money } = useHotelMeta()
+const photo = computed(() => {
+  const first = p.props.room?.photos[0]
+  const src = sanitizeMediaUrl(first?.url)
+  return first && src ? { src, alt: first.alt } : undefined
+})
 </script>
 
 <template>
   <UPageCard
     v-if="p.props.room"
-    v-bind="a11y"
+    v-bind="{ ...a11y, ...clickable(p.props.action, node) }"
     :title="p.props.room.name"
     :description="p.props.pitch"
     variant="outline"
     class="h-full"
-    :class="p.props.action ? 'cursor-pointer' : undefined"
-    @click="runAction(p.props.action, node)"
   >
     <template
-      v-if="p.props.room.photos[0]"
+      v-if="photo"
       #header
     >
       <img
-        :src="p.props.room.photos[0].url"
-        :alt="p.props.room.photos[0].alt"
+        :src="photo.src"
+        :alt="photo.alt"
         class="aspect-video w-full rounded-md object-cover"
         loading="lazy"
       >

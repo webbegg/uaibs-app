@@ -15,7 +15,10 @@ export type Reason
   = | { code: 'search', adults: number, children: number, nights: number, month: number }
     | { code: 'viewed', names: string[] }
     | { code: 'network', count: number }
-    | { code: 'campaign', theme: Exclude<Segment, 'neutral'> }
+    | { code: 'campaign', theme: Exclude<Segment, 'neutral'>, via: Via }
+
+/** How the visitor arrived from the campaign, for the reason text. */
+export type Via = 'ad' | 'email' | 'social' | 'link'
 
 export interface Intent {
   segment: Segment
@@ -51,12 +54,21 @@ function segmentOfHotel(hotelId: string): Segment {
   return 'neutral'
 }
 
+// Whole words of utm_campaign, so `spain-summer` is not read as `spa`.
+const CAMPAIGN_WORDS: Array<[Exclude<Segment, 'neutral'>, string[]]> = [
+  ['family', ['family', 'families', 'kids', 'familie', 'familia', 'famille']],
+  ['couple', ['couple', 'couples', 'romantic', 'spa', 'honeymoon', 'adults']],
+  ['business', ['business', 'corporate', 'convention', 'mice']]
+]
+
 function campaignTheme(input: PersonalizationInput): Exclude<Segment, 'neutral'> | undefined {
-  const campaign = input.ctx.referrer?.utm?.utm_campaign?.toLowerCase() ?? ''
-  if (/family|kids|familie/.test(campaign)) return 'family'
-  if (/couple|romantic|spa|honeymoon/.test(campaign)) return 'couple'
-  if (/business|corporate|convention/.test(campaign)) return 'business'
-  return undefined
+  const words = (input.ctx.referrer?.utm?.utm_campaign ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u)
+  return CAMPAIGN_WORDS.find(([, list]) => list.some(w => words.includes(w)))?.[0]
+}
+
+function via(input: PersonalizationInput): Via {
+  const kind = input.ctx.referrer?.kind
+  return kind === 'ad' || kind === 'email' || kind === 'social' ? kind : 'link'
 }
 
 /** Most frequent value; ties go to the earliest. */
@@ -134,7 +146,7 @@ export function inferIntent(input: PersonalizationInput): Intent {
     ?? { segment: 'neutral' as const, hotelId: DEFAULT_HOTEL.neutral, reasons: [] }
 
   const reasons: Reason[] = [...decided.reasons]
-  if (theme && theme === decided.segment) reasons.push({ code: 'campaign', theme })
+  if (theme && theme === decided.segment) reasons.push({ code: 'campaign', theme, via: via(input) })
 
   const used = new Set<Tier>(reasons.map(r => r.code === 'campaign' ? 'context' : r.code === 'network' ? 'network' : 'session'))
   const tiers = (['context', 'session', 'network'] as const).filter(t => used.has(t))
@@ -154,10 +166,17 @@ const WORDS: Record<Lang, { adult: [string, string], child: [string, string], ni
 }
 
 const TEMPLATES: Record<Lang, Record<Reason['code'], string>> = {
-  en: { search: 'Your search: {party}', viewed: 'You looked at: {names}', network: 'Your {count} previous stays at network hotels (with your consent)', campaign: 'You came from an ad about {theme}' },
-  es: { search: 'Tu búsqueda: {party}', viewed: 'Has visto: {names}', network: 'Tus {count} estancias anteriores en hoteles de la red (con tu consentimiento)', campaign: 'Llegaste desde un anuncio sobre {theme}' },
-  de: { search: 'Ihre Suche: {party}', viewed: 'Sie haben sich angesehen: {names}', network: 'Ihre {count} früheren Aufenthalte in Hotels des Netzwerks (mit Ihrer Einwilligung)', campaign: 'Sie kamen über eine Anzeige zu {theme}' },
-  fr: { search: 'Votre recherche : {party}', viewed: 'Vous avez consulté : {names}', network: 'Vos {count} séjours précédents dans les hôtels du réseau (avec votre accord)', campaign: 'Vous venez d’une annonce sur les {theme}' }
+  en: { search: 'Your search: {party}', viewed: 'You looked at: {names}', network: 'Your {count} previous stays at network hotels (with your consent)', campaign: 'You came from {via} about {theme}' },
+  es: { search: 'Tu búsqueda: {party}', viewed: 'Has visto: {names}', network: 'Tus {count} estancias anteriores en hoteles de la red (con tu consentimiento)', campaign: 'Llegaste desde {via} sobre {theme}' },
+  de: { search: 'Ihre Suche: {party}', viewed: 'Sie haben sich angesehen: {names}', network: 'Ihre {count} früheren Aufenthalte in Hotels des Netzwerks (mit Ihrer Einwilligung)', campaign: 'Sie kamen über {via} zu {theme}' },
+  fr: { search: 'Votre recherche : {party}', viewed: 'Vous avez consulté : {names}', network: 'Vos {count} séjours précédents dans les hôtels du réseau (avec votre accord)', campaign: 'Vous venez d’{via} sur les {theme}' }
+}
+
+const VIAS: Record<Lang, Record<Via, string>> = {
+  en: { ad: 'an ad', email: 'an email', social: 'a post', link: 'a link' },
+  es: { ad: 'un anuncio', email: 'un email', social: 'una publicación', link: 'un enlace' },
+  de: { ad: 'eine Anzeige', email: 'eine E-Mail', social: 'einen Beitrag', link: 'einen Link' },
+  fr: { ad: 'une annonce', email: 'un e-mail', social: 'une publication', link: 'un lien' }
 }
 
 const THEMES: Record<Lang, Record<Exclude<Segment, 'neutral'>, string>> = {
@@ -185,6 +204,6 @@ export function reasonText(reason: Reason, locale: string): string {
     case 'network':
       return fill({ count: reason.count })
     case 'campaign':
-      return fill({ theme: THEMES[lang][reason.theme] })
+      return fill({ theme: THEMES[lang][reason.theme], via: VIAS[lang][reason.via] })
   }
 }

@@ -21,6 +21,11 @@ export interface PageDataInput {
   signals: string[]
 }
 
+function cheapestFlex(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>) {
+  const flex = quoteRates({ hotelId, roomId, ...stay }).filter(q => q.ratePlanId === 'flex')
+  return flex.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
+}
+
 export function buildPageData(input: PageDataInput): PageData {
   const hotel = HOTELS.find(h => h.id === input.hotelId)
   if (!hotel) throw new Error(`unknown hotel "${input.hotelId}"`)
@@ -34,8 +39,9 @@ export function buildPageData(input: PageDataInput): PageData {
   let rooms: RoomView[]
   if (stay) {
     rooms = searchAvailability({ hotelId: hotel.id, ...stay }).map((r) => {
-      const quotes = quoteRates({ hotelId: hotel.id, roomId: r.roomId, ...stay })
-      const cheapest = Math.min(...quotes.map(q => q.totalCents))
+      // "From" is the cheapest refundable price, the same one RateSummary
+      // quotes, so one room never shows two different totals.
+      const best = cheapestFlex(hotel.id, r.roomId, stay)
       return {
         id: r.roomId,
         name: r.name,
@@ -43,7 +49,7 @@ export function buildPageData(input: PageDataInput): PageData {
         adultsOnly: r.adultsOnly,
         tags: r.tags,
         photos: photosFor(['room', ...r.tags]),
-        fromTotal: { amountCents: cheapest, nights: quotes[0]!.nights }
+        fromTotal: { amountCents: best.totalCents, nights: best.nights }
       }
     })
   } else {
@@ -53,9 +59,7 @@ export function buildPageData(input: PageDataInput): PageData {
   }
 
   const first = rooms[0]
-  const flex = stay && first
-    ? quoteRates({ hotelId: hotel.id, roomId: first.id, ...stay }).find(q => q.ratePlanId === 'flex' && q.board === hotel.boards[0])
-    : undefined
+  const flex = stay && first ? cheapestFlex(hotel.id, first.id, stay) : undefined
 
   const weather = getWeather({ hotelId: hotel.id, date: stay?.checkIn ?? '2027-06-01' })
 
@@ -64,8 +68,10 @@ export function buildPageData(input: PageDataInput): PageData {
     hotel: { id: hotel.id, name: hotel.name, city: hotel.city },
     assets: Object.fromEntries(assets.map(a => [a.id, { url: a.url, alt: a.alt }])),
     booking: stay ? { ...stay, children: [...stay.children] } : { checkIn: '', checkOut: '', adults: 2, children: [] },
+    // No discount: no tool applies one to a price yet, so showing it would
+    // be a claim the page cannot back.
     offers: listOffers({ hotelId: hotel.id, checkIn: stay?.checkIn, checkOut: stay?.checkOut })
-      .map(o => ({ id: o.id, name: o.name, includes: o.includes, validTo: o.validTo, minNights: o.minNights, board: o.board, discountPct: o.discountPct })),
+      .map(o => ({ id: o.id, name: o.name, includes: o.includes, validTo: o.validTo, minNights: o.minNights, board: o.board })),
     rooms,
     experiences: listExperiences({ hotelId: hotel.id })
       .map(x => ({ id: x.id, name: x.name, durationMin: x.durationMin, tags: x.tags, price: x.priceCents === undefined ? undefined : { amountCents: x.priceCents } })),

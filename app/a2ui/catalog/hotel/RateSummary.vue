@@ -21,9 +21,11 @@ const { t, money } = useHotelMeta()
           {{ p.props.quote.roomName }} · {{ p.props.quote.ratePlanName }} · {{ humanize(p.props.quote.board) }}
         </p>
         <p class="text-sm text-muted">
-          {{ p.props.quote.freeCancellation && p.props.quote.freeCancellationHours
-            ? t('freeCancel', { h: p.props.quote.freeCancellationHours })
-            : t('nonRefundable') }}
+          {{ !p.props.quote.freeCancellation
+            ? t('nonRefundable')
+            : p.props.quote.freeCancellationHours
+              ? t('freeCancel', { h: p.props.quote.freeCancellationHours })
+              : t('freeCancellation') }}
         </p>
       </div>
       <div class="text-end">

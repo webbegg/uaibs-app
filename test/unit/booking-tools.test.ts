@@ -45,6 +45,22 @@ describe('searchAvailability', () => {
     expect(() => searchAvailability({ ...FAMILY_STAY, hotelId: 'nope' })).toThrow(ToolError)
     expect(() => searchAvailability({ ...FAMILY_STAY, adults: 0 })).toThrow(ToolError)
   })
+
+  it('allows stays up to 30 nights and checks real calendar dates', () => {
+    const stay = { hotelId: 'uai-sevilla-centro', adults: 2, children: [] }
+    expect(() => searchAvailability({ ...stay, checkIn: '2027-01-01', checkOut: '2027-01-31' })).not.toThrow()
+    expect(() => searchAvailability({ ...stay, checkIn: '2027-01-01', checkOut: '2027-02-01' })).toThrow(ToolError)
+    expect(() => searchAvailability({ ...stay, checkIn: '2028-02-29', checkOut: '2028-03-01' })).not.toThrow()
+    expect(() => searchAvailability({ ...stay, checkIn: '2027-02-29', checkOut: '2027-03-01' })).toThrow(ToolError)
+  })
+
+  it('leaves out a room that is sold out on any night of the stay', () => {
+    const stay = { hotelId: 'uai-sevilla-centro', adults: 2, children: [] }
+    const feria = searchAvailability({ ...stay, checkIn: '2027-04-19', checkOut: '2027-04-21' }).map(r => r.roomId)
+    expect(feria).toEqual(['sevilla-patio'])
+    const before = searchAvailability({ ...stay, checkIn: '2027-04-18', checkOut: '2027-04-20' }).map(r => r.roomId)
+    expect(before).toEqual(['sevilla-patio', 'sevilla-junior-suite'])
+  })
 })
 
 describe('quoteRates', () => {
@@ -82,6 +98,11 @@ describe('quoteRates', () => {
     expect(aug.totalCents).toBeGreaterThan(nov.totalCents)
   })
 
+  it('prices each night by its own season when a stay crosses the boundary', () => {
+    const [quote] = quoteRates({ hotelId: 'uai-mallorca-family', roomId: 'mallorca-double-garden', checkIn: '2027-08-31', checkOut: '2027-09-02', adults: 2, children: [] })
+    expect(quote).toMatchObject({ ratePlanId: 'flex', board: 'RO', totalCents: 14_000 * 1.35 + 14_000 })
+  })
+
   it('rejects a room that does not belong to the hotel', () => {
     expect(() => quoteRates({ ...FAMILY_STAY, roomId: 'madrid-executive' })).toThrow(ToolError)
   })
@@ -100,6 +121,14 @@ describe('listOffers', () => {
   it('applies minimum nights', () => {
     const short = listOffers({ hotelId: 'uai-mallorca-family', checkIn: '2027-08-02', checkOut: '2027-08-03' })
     expect(short.map(o => o.id)).not.toContain('mallorca-half-board-family')
+  })
+
+  it('includes the first and last day of the validity window', () => {
+    const ids = (checkIn: string, checkOut: string) => listOffers({ hotelId: 'uai-mallorca-family', checkIn, checkOut }).map(o => o.id)
+    expect(ids('2027-05-01', '2027-05-06')).toContain('mallorca-half-board-family')
+    expect(ids('2027-04-30', '2027-05-06')).not.toContain('mallorca-half-board-family')
+    expect(ids('2027-10-26', '2027-10-31')).toContain('mallorca-half-board-family')
+    expect(ids('2027-10-27', '2027-11-01')).not.toContain('mallorca-half-board-family')
   })
 })
 

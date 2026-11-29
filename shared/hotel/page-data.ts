@@ -18,7 +18,6 @@ export interface OfferView {
   validTo: string
   minNights: number
   board?: string
-  discountPct?: number
 }
 
 export interface RoomView {

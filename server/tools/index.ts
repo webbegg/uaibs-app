@@ -14,6 +14,7 @@ import {
   RATE_PLANS,
   REVIEWS,
   ROOMS,
+  STOP_SALES,
   type Asset,
   type Board,
   type Experience,
@@ -119,6 +120,8 @@ export function searchAvailability(stay: Stay): AvailableRoom[] {
     .filter(r => r.hotelId === h.id && fits(r, stay))
     .map((r) => {
       const unitsLeft = Math.min(...nights.map((night) => {
+        const day = new Date(night).toISOString().slice(0, 10)
+        if (STOP_SALES.some(s => s.roomId === r.id && s.from <= day && day < s.to)) return 0
         // Mock occupancy between 50-95% in high season and 20-70% otherwise.
         const [lo, hi] = isHighSeason(h, night) ? [0.5, 0.95] : [0.2, 0.7]
         const rate = lo + (hash(`${r.id}:${night}`) % 1000) / 1000 * (hi - lo)

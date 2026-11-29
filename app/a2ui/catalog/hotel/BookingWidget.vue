@@ -19,6 +19,15 @@ function patch(change: Partial<BookingView>) {
   p.props.setBooking?.({ ...booking.value, ...change })
 }
 
+function setCheckIn(checkIn: string) {
+  // A check-out on or before the new check-in is no longer valid.
+  const stale = booking.value.checkOut && checkIn && booking.value.checkOut <= checkIn
+  patch(stale ? { checkIn, checkOut: '' } : { checkIn })
+}
+
+// ISO dates compare as strings. Empty dates are allowed (search without dates).
+const datesInvalid = computed(() => Boolean(booking.value.checkIn && booking.value.checkOut && booking.value.checkOut <= booking.value.checkIn))
+
 function setChildCount(count: number | null | undefined) {
   const n = Math.max(0, Math.min(6, Number(count ?? 0)))
   const ages = booking.value.children.slice(0, n)
@@ -33,6 +42,7 @@ function setChildAge(index: number, age: number) {
 }
 
 function search() {
+  if (datesInvalid.value) return
   try {
     void Promise.resolve(p.props.action?.()).catch((err: unknown) => console.error('[a2ui] BookingWidget search failed', err))
   } catch (err) {
@@ -52,7 +62,7 @@ function search() {
           type="date"
           class="w-full"
           :model-value="booking.checkIn"
-          @update:model-value="v => patch({ checkIn: String(v ?? '') })"
+          @update:model-value="v => setCheckIn(String(v ?? ''))"
         />
       </UFormField>
       <UFormField :label="t('checkOut')">
@@ -86,7 +96,7 @@ function search() {
         type="submit"
         icon="i-lucide-search"
         :label="t('search')"
-        :disabled="!p.props.action"
+        :disabled="!p.props.action || datesInvalid"
       />
       <div
         v-if="booking.children.length"

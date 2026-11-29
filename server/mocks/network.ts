@@ -142,6 +142,12 @@ export const ROOMS: Room[] = [
   { id: 'sevilla-junior-suite', hotelId: 'uai-sevilla-centro', name: 'Junior Suite', maxOccupancy: 3, adultsOnly: false, units: 8, baseNightlyCents: 19_000, tags: ['rooftop-view'] }
 ]
 
+/** Nights a room is closed for sale (sold out), `from` inclusive, `to` exclusive. */
+export const STOP_SALES: Array<{ roomId: string, from: string, to: string }> = [
+  // Seville April Fair: the junior suites are fully booked.
+  { roomId: 'sevilla-junior-suite', from: '2027-04-20', to: '2027-04-26' }
+]
+
 export const RATE_PLANS: RatePlan[] = [
   { id: 'flex', name: 'Flexible', priceFactor: 1, freeCancellation: true, freeCancellationHours: 48 },
   { id: 'non-refundable', name: 'Non-refundable', priceFactor: 0.9, freeCancellation: false }
