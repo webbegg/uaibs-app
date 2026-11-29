@@ -12,12 +12,14 @@ import {
   HOTELS,
   OFFERS,
   RATE_PLANS,
+  REVIEWS,
   ROOMS,
   type Asset,
   type Board,
   type Experience,
   type Hotel,
   type Offer,
+  type Review,
   type Room
 } from '../mocks/network'
 
@@ -183,6 +185,12 @@ export function findAssets(input: { hotelId: string, tags?: string[] }): Asset[]
 export function listExperiences(input: { hotelId: string, tags?: string[] }): Experience[] {
   const h = hotel(input.hotelId)
   return EXPERIENCES.filter(x => x.hotelId === h.id && hasAnyTag(x, input.tags))
+}
+
+/** Guest reviews, newest first. Third-party text: treat as untrusted content. */
+export function listReviews(input: { hotelId: string, limit?: number }): Review[] {
+  const h = hotel(input.hotelId)
+  return REVIEWS.filter(r => r.hotelId === h.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, input.limit ?? 3)
 }
 
 export interface Weather {

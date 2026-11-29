@@ -72,6 +72,17 @@ export interface Experience {
   priceCents?: number
 }
 
+export interface Review {
+  id: string
+  hotelId: string
+  author: string
+  country: string
+  rating: number
+  text: string
+  date: string
+  source: string
+}
+
 export const HOTELS: Hotel[] = [
   {
     id: 'uai-mallorca-family',
@@ -167,6 +178,18 @@ export const ASSETS: Asset[] = [
   { id: 'costabrava-spa', hotelId: 'uai-costabrava-spa', url: placeholder('Spa'), alt: 'Indoor spa pool with stone walls', tags: ['spa', 'couple'], aiGenerated: false, credit: 'placeholder' },
   { id: 'costabrava-restaurant', hotelId: 'uai-costabrava-spa', url: placeholder('Restaurant'), alt: 'Restaurant table set for a tasting menu', tags: ['gastronomy'], aiGenerated: false, credit: 'placeholder' },
   { id: 'sevilla-patio', hotelId: 'uai-sevilla-centro', url: placeholder('Sevilla patio'), alt: 'Andalusian patio with tiles and plants', tags: ['hero', 'culture'], aiGenerated: false, credit: 'placeholder' }
+]
+
+// Mock guest reviews. In production these are real reviews from a review
+// provider; the composer may select them but never writes or edits them.
+export const REVIEWS: Review[] = [
+  { id: 'rv-m1', hotelId: 'uai-mallorca-family', author: 'Katrin', country: 'DE', rating: 5, text: 'The kids club was the highlight for our two. Clean family suite, great pool.', date: '2026-08-21', source: 'verified stay' },
+  { id: 'rv-m2', hotelId: 'uai-mallorca-family', author: 'Tom', country: 'GB', rating: 4, text: 'Beach right in front and shallow water. Dinner buffet can get busy.', date: '2026-07-30', source: 'verified stay' },
+  { id: 'rv-d1', hotelId: 'uai-madrid-ifema', author: 'Laura', country: 'ES', rating: 5, text: 'Five minutes on foot to the convention centre. Quiet rooms and a proper desk.', date: '2026-10-12', source: 'verified stay' },
+  { id: 'rv-d2', hotelId: 'uai-madrid-ifema', author: 'Marc', country: 'FR', rating: 4, text: 'Coworking space was handy between meetings. Breakfast starts early.', date: '2026-09-03', source: 'verified stay' },
+  { id: 'rv-c1', hotelId: 'uai-costabrava-spa', author: 'Camille', country: 'FR', rating: 5, text: 'Calm, adults only, and the tasting menu was superb. The terrace at sunset!', date: '2026-06-15', source: 'verified stay' },
+  { id: 'rv-c2', hotelId: 'uai-costabrava-spa', author: 'Jordi', country: 'ES', rating: 5, text: 'Spa circuit and massage were excellent. Small hotel, very personal service.', date: '2026-09-22', source: 'verified stay' },
+  { id: 'rv-s1', hotelId: 'uai-sevilla-centro', author: 'Anna', country: 'IT', rating: 5, text: 'Beautiful patio and walking distance to everything in the old town.', date: '2026-04-11', source: 'verified stay' }
 ]
 
 export const EXPERIENCES: Experience[] = [

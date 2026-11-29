@@ -38,6 +38,13 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  vite: {
+    optimizeDeps: {
+      // Found at runtime otherwise, which forces a page reload in dev.
+      include: ['@a2ui/web_core/v1_0', 'zod3']
+    }
+  },
+
   eslint: {
     config: {
       stylistic: {
