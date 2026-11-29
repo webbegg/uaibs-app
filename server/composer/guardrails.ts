@@ -65,7 +65,7 @@ const ACTION_PROPS = new Set(['action', 'optOut'])
 
 // --- Copy -----------------------------------------------------------------
 
-const COPY_PROPS: Record<string, string[]> = {
+export const COPY_PROPS: Record<string, string[]> = {
   HotelHero: ['headline', 'subhead'],
   OfferGrid: ['title'],
   RoomList: ['title'],
