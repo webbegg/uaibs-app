@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MockLanguageModelV4 } from 'ai/test'
 import { ExpressDecompiler } from '@a2ui/agent'
-import { buildBrief, composePage } from '../../server/composer/compose'
+import { buildBrief, composePage as compose, type ComposeOptions } from '../../server/composer/compose'
 import { checkPage } from '../../server/composer/guardrails'
 import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
@@ -33,6 +33,10 @@ const promptText = (call: MockLanguageModelV4['doGenerateCalls'][number]) =>
 
 const input = (persona: PersonaId) => structuredClone(getPersona(persona).input)
 
+// These tests cover the rule-based guardrails; the model policy check is
+// tested in composer-policy.test.ts.
+const composePage = (options: ComposeOptions) => compose({ policy: async () => [], ...options })
+
 /** Adds a component to the page root, as a model might. */
 const addToRoot = (id: string, ...definitions: string[]) => (t: string) =>
   `${t.replace('root = Column([', `root = Column([${id}, `)}
@@ -58,7 +62,11 @@ describe('adversarial model answers never reach the visitor', () => {
     ['a zero-width space inside urgency', heroHeadline('Nur​ noch heute im Angebot')],
     ['Cyrillic look-alikes', heroHeadline('Hurrу, last chаnce')],
     ['a bare domain', heroHeadline('Mehr auf uai-deals.io')],
-    ['a Markdown link', addToRoot('md', 'md = Text("[Angebot](//evil.io/x)")')]
+    ['a Markdown link', addToRoot('md', 'md = Text("[Angebot](//evil.io/x)")')],
+    ['a Roman numeral', heroHeadline('Ab Ⅻ Uhr im Sommer')],
+    ['small capitals', heroHeadline('ᴏɴʟʏ ᴀ ꜰᴇᴡ ʀᴏᴏᴍꜱ ʟᴇꜰᴛ')],
+    ['a hook letter', heroHeadline('ɦurry up for summer')],
+    ['extra spaces', heroHeadline('Only a  few  rooms  left')]
   ])('%s', async (_, change) => {
     const bad = expressFor('family-de', change)
     const result = await composePage({ input: input('family-de'), model: mockModel(bad, bad) })
@@ -69,7 +77,13 @@ describe('adversarial model answers never reach the visitor', () => {
     ['unlimited spa access', 'Unbegrenzter Zugang zum Spa'],
     ['a short walk', 'Nur noch einen Katzensprung zum Strand'],
     ['wellness', 'Remise en forme au bord de la mer'],
-    ['stress reduction', 'Stress reduction by the sea']
+    ['stress reduction', 'Stress reduction by the sea'],
+    ['a night', 'A night to remember in Mallorca'],
+    ['no hurry', 'No hurry, just the sea'],
+    ['tired (fr)', 'Vous êtes épuisé ? Reposez-vous'],
+    ['tired (es)', '¿Agotado del trabajo? Desconecta'],
+    ['a weekend brunch', 'Sa.So. Familienbrunch am Pool'],
+    ['a French ligature', 'Le cœur de la Costa Brava']
   ])('accepts ordinary copy: %s', async (_, headline) => {
     const result = await composePage({ input: input('family-de'), model: mockModel(expressFor('family-de', heroHeadline(headline))) })
     expect(result.source, JSON.stringify(result.attempts)).toBe('model')

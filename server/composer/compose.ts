@@ -4,7 +4,8 @@
 // builds from tool results, which is injected after the guardrails pass.
 //
 // Pipeline: intent → page data → brief → model → A2UI parser (schema) →
-// guardrails (truth, policy) → one retry with the problems → standard page.
+// guardrails (truth, rule-based copy filter) → model policy check of the
+// copy → one retry with the problems → standard page.
 import { generateText, type LanguageModel, type ModelMessage } from 'ai'
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory, type A2uiRequestProcessor } from '@a2ui/agent'
 import type { PersonalizationInput } from '../../shared/profile/schema'
@@ -14,7 +15,8 @@ import { HOTELS } from '../mocks/network'
 import { inferIntent, reasonText, type Intent } from '../personalization/intent'
 import { buildPageData } from '../a2ui/page-data'
 import { PAGE_SURFACE_ID, standardPage } from '../a2ui/fixtures'
-import { checkPage } from './guardrails'
+import { checkPage, copyItems } from './guardrails'
+import { modelPolicyCheck, type PolicyCheck } from './policy'
 
 export interface ComposeAttempt {
   /** Why the page was rejected; empty when it was used. */
@@ -27,7 +29,7 @@ export interface ComposeResult {
   data: PageData
   intent: Intent
   source: 'model' | 'fallback'
-  fallbackReason?: 'no-model' | 'invalid' | 'model-error' | 'timeout' | 'aborted'
+  fallbackReason?: 'no-model' | 'invalid' | 'model-error' | 'policy-error' | 'timeout' | 'aborted'
   attempts: ComposeAttempt[]
 }
 
@@ -35,6 +37,8 @@ export interface ComposeOptions {
   input: PersonalizationInput
   /** Without a model the visitor gets the standard page. */
   model?: LanguageModel
+  /** The copy policy check after the rules; by default the model reads the copy. */
+  policy?: PolicyCheck
   /** Model calls, including the retry. */
   maxAttempts?: number
   /** Deadline for all model calls together; then the standard page. */
@@ -151,6 +155,7 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
 
   if (!model) return fallback('no-model', [])
 
+  const policy = options.policy ?? modelPolicyCheck(model)
   const system = systemPrompt()
   const conversation: ModelMessage[] = [{ role: 'user', content: buildBrief(input, intent, data) }]
   const attempts: ComposeAttempt[] = []
@@ -172,6 +177,16 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
     const { messages, problems } = cutOff
       ? { messages: [], problems: ['The answer was cut off at the token limit. Write a shorter page.'] }
       : review(text, data)
+    if (!problems.length) {
+      try {
+        problems.push(...await policy(copyItems(messages), input.ctx.locale, abortSignal))
+      } catch (err) {
+        // Fail closed: copy that was not checked is not shown.
+        attempts.push({ problems: [`The policy check failed: ${err instanceof Error ? err.message : String(err)}`] })
+        const reason = options.abortSignal?.aborted ? 'aborted' : deadline.aborted ? 'timeout' : 'policy-error'
+        return fallback(reason, attempts)
+      }
+    }
     attempts.push({ problems })
     if (!problems.length) return { messages: withData(messages, data), data, intent, source: 'model', attempts }
     conversation.push(

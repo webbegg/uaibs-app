@@ -11,10 +11,12 @@
 //   model the server built from tool results, and each binding must point at
 //   data of the right kind for its component.
 // - Actions: each event only from its own component, with its full context.
-// - Policy: copy the model writes is Latin script and has no numbers or
-//   prices, no urgency or scarcity, no claims only data may make (free
-//   cancellation, best price, discounts) and no links. A denylist can never
-//   be complete; the evals (T8) and human spot checks back it up.
+// - Policy, first pass: copy the model writes uses only Latin letters and
+//   common punctuation, and has no numbers or prices, no unambiguous urgency
+//   or scarcity, no claims only data may make (free cancellation, best
+//   price, discounts) and no links. These rules are a fast filter, not the
+//   policy: a phrase list can never cover every wording. The model policy
+//   check (policy.ts) reads all the copy afterwards.
 import type { PageData } from '../../shared/hotel/page-data'
 import { HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
 import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
@@ -22,7 +24,7 @@ import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
 export type ViolationCode
   = | 'structure' | 'notice-missing' | 'data-write' | 'component' | 'prop' | 'prop-value'
     | 'unknown-path' | 'binding-path' | 'action'
-    | 'copy-script' | 'copy-number' | 'copy-urgency' | 'copy-claim' | 'copy-url'
+    | 'copy-chars' | 'copy-number' | 'copy-urgency' | 'copy-claim' | 'copy-url'
 
 export interface Violation {
   code: ViolationCode
@@ -116,37 +118,56 @@ const EVENTS: Record<string, { name: string, context: Record<string, ContextRule
 
 // Matched against lower-case text without accents or invisible characters.
 const COPY_RULES: Array<[ViolationCode, RegExp, string]> = [
-  ['copy-url', /https?:|www\.|mailto:|javascript:|\S@\S|\]\(|\b[a-z0-9-]+\.[a-z]{2,}\b/, 'links and e-mail addresses'],
-  ['copy-number', /\p{N}|\p{Sc}|\b(?:eur|euros?|usd|dollars?|dolares|chf|gbp)\b|\b(?:pro|per|por|par|a) (?:nacht|night|noche|nuit)\b/u, 'numbers or prices'],
+  ['copy-url', /https?:|www\.|mailto:|javascript:|\S@\S|\]\(|\b[a-z0-9-]{2,}\.(?:com|net|org|io|es|de|fr|eu|co|info|app|ly|me|shop|travel|hotels?|biz|online|site|xyz|link|page|club)\b/, 'links and e-mail addresses'],
+  ['copy-number', /\p{N}|\p{Sc}|\b(?:eur|euros?|usd|dollars?|dolares|chf|gbp)\b|\b(?:pro|per|por|par) (?:nacht|night|noche|nuit)\b/u, 'numbers or prices'],
+  // Only phrasings that are pressure in any context; the policy check reads the rest.
   ['copy-urgency', new RegExp([
     // en
-    'hurry', '\\bonly (?:a )?few\\b', '\\bfew (?:\\w+ )?left\\b', '\\b(?:rooms?|spots?|places?) left\\b', 'selling (?:out|fast|quickly)', 'last chance', '\\blast (?:few )?rooms?\\b',
-    'almost (?:gone|full|sold out)', '\\blimited (?:availability|offer|time|rooms?|places|spots)', 'today only', 'ends soon', 'don\'?t miss', 'book (?:now|today)', 'act now',
-    'while (?:stocks?|supplies) last', 'sold out', 'going fast', 'high demand', 'in demand',
+    '\\bhurry (?:up|now)\\b', '\\bonly (?:a )?few\\b', '\\bfew (?:\\w+ )?left\\b', '\\b(?:rooms?|spots?|places?) left\\b', 'selling (?:out|fast|quickly)', 'last chance',
+    '\\blast (?:few )?rooms?\\b', 'almost (?:gone|full|sold out)', '\\blimited (?:availability|offer|time|rooms?|places|spots)', 'limited-time', 'today only', 'ends soon',
+    'while (?:stocks?|supplies) last', 'sold out', 'going fast', 'filling up',
     // de
-    '\\bnur noch (?:heute|wenige|\\w+ (?:zimmer|platze?))', '\\bwenige (?:freie )?(?:zimmer|platze?)\\b', '\\bbegrenzt', 'beeil', 'letzte (?:chance|zimmer|gelegenheit)', 'nur heute',
-    'fast ausgebucht', 'ausverkauft', 'schnell (?:sein|buchen|zugreifen)', 'jetzt (?:buchen|zugreifen|sichern)',
+    '\\bnur noch (?:heute|wenige|\\w+ (?:zimmer|platze?))', '\\bwenige (?:freie )?(?:zimmer|platze?)\\b', '\\bbegrenzt', '\\bbeeil', 'letzte (?:chance|zimmer|gelegenheit)', 'nur heute',
+    'fast ausgebucht', 'ausverkauft', 'schnell (?:sein|zugreifen)', 'nur fur kurze zeit', 'werden knapp',
     // es
-    'date prisa', 'ultim[ao]s? (?:habitacion|plaza|oportunidad|unidad|dia)', 'solo quedan', 'quedan pocas', 'pocas habitaciones', '(?:oferta|tiempo|disponibilidad|plazas) limitad',
-    'no te lo pierdas', 'solo hoy', 'se agota', 'agotad', 'casi complet', 'reserva (?:ya|ahora|hoy)',
+    'date prisa', 'ultim[ao]s? (?:habitacion|plaza|oportunidad|unidad|dia)', 'solo quedan', 'quedan (?:muy )?pocas', 'pocas habitaciones', '(?:oferta|tiempo|disponibilidad|plazas) (?:muy )?limitad',
+    'no te lo pierdas', 'solo hoy', 'se agota', 'se estan agotando', 'casi complet',
     // fr
-    'depechez', 'plus que \\w+ (?:chambre|place)', 'derniere chance', 'dernieres? (?:chambre|place)', 'aujourd\'?hui seulement', '(?:duree|offre|disponibilite) limitee',
-    'ne manquez pas', 'presque complet', 'reservez (?:vite|maintenant|des maintenant)', '\\bvite\\b', 'epuise', 'peu de chambres'
+    'depechez', '(?:plus|ne reste) que (?:\\w+ )?(?:chambre|place)', 'derniere chance', 'dernieres? (?:chambre|place)', 'aujourd\'?hui seulement', '(?:duree|offre|disponibilite) limitee',
+    'places limitees', 'ne manquez pas', 'presque complet', 'ne tardez pas'
   ].join('|')), 'urgency or scarcity'],
   ['copy-claim', new RegExp([
     'free cancel', 'cancelacion gratuita', 'kostenlose? storn', 'annulation gratuite',
-    'best (?:price|rate)', 'lowest price', 'cheapest', 'price match', 'mejor precio', 'precio mas bajo', 'besten? preis', 'gunstigst', 'meilleur prix', 'prix le plus bas',
-    'discount', 'rabatt', 'descuento', 'rebaja', 'guarantee', 'garantiert', 'garantizad', '\\bgaranti\\b', 'free upgrade', 'kostenlose[sn]? upgrade'
+    'best (?:price|rate)', 'lowest price', 'cheapest', 'price (?:match|guarantee)', 'mejor precio', 'precio mas bajo', 'besten? preis', 'preisgarantie', 'gunstigst',
+    'meilleur prix', 'prix le plus bas', 'prix garanti', 'discount', 'rabatt', 'descuento', 'rebaja', 'free upgrade', 'kostenlose[sn]? upgrade'
   ].join('|')), 'claims that only booking data may make']
 ]
 
-/** NFKC folds fullwidth forms; format characters (zero-width) are dropped. */
+/** NFKC folds fullwidth forms; format characters (zero-width) are dropped; runs of spaces collapse, as in HTML. */
 function normalize(text: string): string {
-  return text.normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return text.normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').toLowerCase()
 }
 
-/** Copy is in a Latin-script locale: other scripts are look-alikes or noise. */
-const NON_LATIN = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}\p{N}]/u
+/**
+ * The characters copy may use, as the visitor receives them: ASCII, Latin-1,
+ * Latin Extended-A/B (accents, œ, ß), common punctuation and currency signs
+ * (prices are caught by the number rule). Small capitals, IPA letters, Roman
+ * numerals, other scripts, emoji and zero-width characters fall outside.
+ */
+const ALLOWED_RANGES: Array<[number, number]> = [
+  [0x09, 0x0a], [0x0d, 0x0d], [0x20, 0x7e], // tab, newline, ASCII
+  [0xa0, 0x24f], // Latin-1, Latin Extended-A and -B
+  [0x2010, 0x2027], [0x2030, 0x205e], // dashes, quotes, ellipsis, primes
+  [0x20a0, 0x20cf] // currency signs
+]
+
+function allowedChars(text: string): boolean {
+  for (const ch of text) {
+    const code = ch.codePointAt(0)!
+    if (!ALLOWED_RANGES.some(([lo, hi]) => code >= lo && code <= hi)) return false
+  }
+  return true
+}
 
 // --- Helpers ----------------------------------------------------------------
 
@@ -312,8 +333,19 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
   return violations
 }
 
+/** The copy the model wrote, in component order, as `{ id: "<component>.<prop>", text }`. */
+export function copyItems(messages: unknown[]): Array<{ id: string, text: string }> {
+  return messages.flatMap((m) => {
+    const surface = isObject(m) && isObject(m.createSurface) ? m.createSurface : undefined
+    const components = Array.isArray(surface?.components) ? (surface.components.filter(isObject) as Component[]) : []
+    return components.flatMap(c => (COPY_PROPS[c.component] ?? [])
+      .filter(prop => typeof c[prop] === 'string' && (c[prop] as string).length > 0)
+      .map(prop => ({ id: `${c.id}.${prop}`, text: c[prop] as string })))
+  })
+}
+
 function checkCopy(value: string, fail: (hit: [ViolationCode, string]) => void): void {
-  if (NON_LATIN.test(value.normalize('NFKC').replace(/\p{Cf}/gu, ''))) fail(['copy-script', 'characters outside the Latin script'])
+  if (!allowedChars(value.normalize('NFC'))) fail(['copy-chars', 'characters outside Latin letters and common punctuation'])
   const text = normalize(value)
   for (const [code, rule, what] of COPY_RULES) if (rule.test(text)) fail([code, what])
 }
