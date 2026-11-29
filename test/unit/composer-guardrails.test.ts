@@ -103,10 +103,59 @@ describe('checkPage', () => {
       ])
     })
 
-    it('rejects function calls anywhere', () => {
+    it('rejects function calls anywhere (the compiler writes `@call`)', () => {
       const { messages, data, component } = modelOutput()
-      component('hero_cta_label').text = { call: 'formatString', args: { value: '${/rooms/0/fromTotal/amountCents}' }, returnType: 'string' }
-      expect(codes(checkPage(messages, data))).toContain('function-call')
+      component('hero_cta_label').text = { '@call': 'formatString', 'args': { value: '${/rooms/0/fromTotal/amountCents}' }, 'returnType': 'string' }
+      component('hero').subhead = { '@call': 'formatString', 'args': { value: 'x' } }
+      expect(codes(checkPage(messages, data))).toEqual(['prop-value'])
+    })
+
+    it('each event only from its own component, with its full context', () => {
+      const { messages, data, component } = modelOutput()
+      component('hero_cta').action = { event: { name: 'startBooking', context: { quote: { '@path': '/quote' } } } }
+      component('booking').action = { event: { name: 'searchAvailability' } }
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['action', 'booking'], ['action', 'hero_cta']])
+    })
+  })
+
+  describe('only the props each component needs', () => {
+    it('rejects accessibility text', () => {
+      const { messages, data, component } = modelOutput()
+      component('hero').accessibility = { label: 'Nur noch 2 Zimmer!' }
+      expect(codes(checkPage(messages, data))).toEqual(['prop'])
+    })
+
+    it('rejects extensions', () => {
+      const { messages, data, component } = modelOutput()
+      component('trust')['@metadata'] = { extensions: { note: 'https://evil.example/49' } }
+      expect(codes(checkPage(messages, data))).toEqual(['prop'])
+    })
+
+    it('rejects an icon drawn from a path', () => {
+      const { messages, data, component } = modelOutput()
+      component('hero_cta').child = 'icon'
+      const components = messages[0]!.createSurface!.components
+      messages[0]!.createSurface!.components = [...components.filter(c => c.id !== 'hero_cta_label'), { id: 'icon', component: 'Icon', name: { svgPath: 'M0 0 L10 10' } }]
+      expect(codes(checkPage(messages, data))).toEqual(['prop-value'])
+    })
+
+    it('rejects components the landing page does not use', () => {
+      const { messages, data, component } = modelOutput()
+      component('root').children = [...component('root').children as string[], 'field']
+      messages[0]!.createSurface!.components.push({ id: 'field', component: 'TextField', label: 'Notiz', value: 'Nur noch 2 Zimmer' })
+      expect(codes(checkPage(messages, data))).toEqual(['component'])
+    })
+
+    it('rejects components not reachable from the root', () => {
+      const { messages, data } = modelOutput()
+      messages[0]!.createSurface!.components.push({ id: 'orphan', component: 'Text', text: 'Hallo' })
+      expect(codes(checkPage(messages, data))).toEqual(['structure'])
+    })
+
+    it('rejects surface options the page does not use', () => {
+      const { messages, data } = modelOutput()
+      ;(messages[0]!.createSurface as Record<string, unknown>).sendDataModel = true
+      expect(codes(checkPage(messages, data))).toEqual(['structure'])
     })
   })
 

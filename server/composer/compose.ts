@@ -27,7 +27,7 @@ export interface ComposeResult {
   data: PageData
   intent: Intent
   source: 'model' | 'fallback'
-  fallbackReason?: 'no-model' | 'invalid' | 'model-error'
+  fallbackReason?: 'no-model' | 'invalid' | 'model-error' | 'timeout' | 'aborted'
   attempts: ComposeAttempt[]
 }
 
@@ -37,8 +37,13 @@ export interface ComposeOptions {
   model?: LanguageModel
   /** Model calls, including the retry. */
   maxAttempts?: number
+  /** Deadline for all model calls together; then the standard page. */
+  timeoutMs?: number
+  /** E.g. the client went away. */
   abortSignal?: AbortSignal
 }
+
+export const DEFAULT_COMPOSE_TIMEOUT_MS = 15_000
 
 let cachedProcessor: A2uiRequestProcessor | undefined
 
@@ -133,7 +138,7 @@ function withData(messages: unknown[], data: PageData): unknown[] {
 }
 
 export async function composePage(options: ComposeOptions): Promise<ComposeResult> {
-  const { input, model, maxAttempts = 2 } = options
+  const { input, model, maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS } = options
   const intent = inferIntent(input)
   const data = buildPageData({
     hotelId: intent.hotelId,
@@ -149,16 +154,24 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
   const system = systemPrompt()
   const conversation: ModelMessage[] = [{ role: 'user', content: buildBrief(input, intent, data) }]
   const attempts: ComposeAttempt[] = []
+  const deadline = AbortSignal.timeout(timeoutMs)
+  const abortSignal = options.abortSignal ? AbortSignal.any([options.abortSignal, deadline]) : deadline
   for (let i = 0; i < maxAttempts; i++) {
     let text: string
+    let cutOff: boolean
     try {
-      const result = await generateText({ model, system, messages: conversation, temperature: 0.4, maxOutputTokens: 2_500, maxRetries: 1, abortSignal: options.abortSignal })
+      // No SDK retries: the retry below is the only one, so a visit costs at most `maxAttempts` calls.
+      const result = await generateText({ model, system, messages: conversation, maxOutputTokens: 4_000, maxRetries: 0, abortSignal })
       text = result.text
+      cutOff = result.finishReason === 'length'
     } catch (err) {
       attempts.push({ problems: [`The model call failed: ${err instanceof Error ? err.message : String(err)}`] })
-      return fallback('model-error', attempts)
+      const reason = options.abortSignal?.aborted ? 'aborted' : deadline.aborted ? 'timeout' : 'model-error'
+      return fallback(reason, attempts)
     }
-    const { messages, problems } = review(text, data)
+    const { messages, problems } = cutOff
+      ? { messages: [], problems: ['The answer was cut off at the token limit. Write a shorter page.'] }
+      : review(text, data)
     attempts.push({ problems })
     if (!problems.length) return { messages: withData(messages, data), data, intent, source: 'model', attempts }
     conversation.push(

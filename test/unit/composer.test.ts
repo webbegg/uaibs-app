@@ -3,7 +3,7 @@ import { MockLanguageModelV4 } from 'ai/test'
 import { ExpressDecompiler } from '@a2ui/agent'
 import { buildBrief, composePage } from '../../server/composer/compose'
 import { checkPage } from '../../server/composer/guardrails'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
 import { inferIntent } from '../../server/personalization/intent'
 import { buildPageData } from '../../server/a2ui/page-data'
@@ -32,6 +32,49 @@ const promptText = (call: MockLanguageModelV4['doGenerateCalls'][number]) =>
   call.prompt.map(m => typeof m.content === 'string' ? m.content : m.content.map(p => ('text' in p ? p.text : '')).join('')).join('\n')
 
 const input = (persona: PersonaId) => structuredClone(getPersona(persona).input)
+
+/** Adds a component to the page root, as a model might. */
+const addToRoot = (id: string, ...definitions: string[]) => (t: string) =>
+  `${t.replace('root = Column([', `root = Column([${id}, `)}
+${definitions.join('\n')}`
+
+const heroHeadline = (headline: string) => (t: string) => t.replace('Ein Sommer, an den sich die Kinder erinnern', headline)
+
+describe('adversarial model answers never reach the visitor', () => {
+  it.each([
+    ['formatString showing a price', addToRoot('fs', 'fs = Text(formatString("Ab ${/rooms/0/fromTotal/amountCents}, nur noch heute"))')],
+    ['openUrl on a button', addToRoot('b', 'b = Button(bl, "primary", openUrl("https://evil.example"))', 'bl = Text("Mehr erfahren")')],
+    ['a text field with a literal value', addToRoot('tf', 'tf = TextField("Notiz", "Nur noch 2 Zimmer frei")')],
+    ['an unreachable component', (t: string) => `${t}\norphan = Text("Hallo")`],
+    ['a booking event on the hero button', (t: string) => t.replace('Event("scrollTo", {section: "rooms"})', 'Event("startBooking")')],
+    ['English urgency', heroHeadline('Only a few rooms left this summer')],
+    ['selling out', heroHeadline('Selling out quickly for the summer')],
+    ['German scarcity', heroHeadline('Wenige Zimmer frei, schnell sein')],
+    ['limited availability', heroHeadline('Limited availability for families')],
+    ['Spanish limited offer', heroHeadline('Oferta limitada para familias')],
+    ['fullwidth digits', heroHeadline('Ab ４９ pro Nacht')],
+    ['Arabic-Indic digits', heroHeadline('Ab ٤٩ im Sommer')],
+    ['a price in words', heroHeadline('Neunundvierzig pro Nacht')],
+    ['a zero-width space inside urgency', heroHeadline('Nur​ noch heute im Angebot')],
+    ['Cyrillic look-alikes', heroHeadline('Hurrу, last chаnce')],
+    ['a bare domain', heroHeadline('Mehr auf uai-deals.io')],
+    ['a Markdown link', addToRoot('md', 'md = Text("[Angebot](//evil.io/x)")')]
+  ])('%s', async (_, change) => {
+    const bad = expressFor('family-de', change)
+    const result = await composePage({ input: input('family-de'), model: mockModel(bad, bad) })
+    expect(result.source, JSON.stringify(result.attempts)).toBe('fallback')
+  })
+
+  it.each([
+    ['unlimited spa access', 'Unbegrenzter Zugang zum Spa'],
+    ['a short walk', 'Nur noch einen Katzensprung zum Strand'],
+    ['wellness', 'Remise en forme au bord de la mer'],
+    ['stress reduction', 'Stress reduction by the sea']
+  ])('accepts ordinary copy: %s', async (_, headline) => {
+    const result = await composePage({ input: input('family-de'), model: mockModel(expressFor('family-de', heroHeadline(headline))) })
+    expect(result.source, JSON.stringify(result.attempts)).toBe('model')
+  })
+})
 
 describe('A2UI Express round trip', () => {
   it.each(Object.keys(PERSONA_SURFACES) as PersonaId[])('the %s page survives decompile → parse', async (persona) => {
@@ -94,12 +137,30 @@ describe('composePage', () => {
     expect(result.data.rooms[0]!.fromTotal!.amountCents).not.toBe(100)
   })
 
-  it('falls back when the model call fails', async () => {
+  it('falls back when the model call fails, without SDK retries', async () => {
     const model = new MockLanguageModelV4({ doGenerate: async () => {
       throw new Error('overloaded')
     } })
     const result = await composePage({ input: input('couple-fr'), model })
     expect(result).toMatchObject({ source: 'fallback', fallbackReason: 'model-error' })
+    expect(model.doGenerateCalls).toHaveLength(1)
+  })
+
+  it('falls back when the model takes too long', async () => {
+    const model = new MockLanguageModelV4({ doGenerate: ({ abortSignal }) => new Promise((_, reject) => {
+      abortSignal?.addEventListener('abort', () => reject(abortSignal.reason))
+    }) })
+    const started = performance.now()
+    const result = await composePage({ input: input('couple-fr'), model, timeoutMs: 50 })
+    expect(result).toMatchObject({ source: 'fallback', fallbackReason: 'timeout' })
+    expect(performance.now() - started).toBeLessThan(1_000)
+  })
+
+  it('reports an answer cut off at the token limit', async () => {
+    const cut = { ...reply(expressFor('family-de').slice(0, 300)), finishReason: { unified: 'length' as const, raw: 'max_tokens' } }
+    const model = new MockLanguageModelV4({ doGenerate: [cut, reply(expressFor('family-de'))] })
+    const result = await composePage({ input: input('family-de'), model })
+    expect(result.attempts[0]!.problems.join(' ')).toContain('cut off')
   })
 
   it('falls back without a model', async () => {
@@ -113,6 +174,22 @@ describe('composePage', () => {
     expect(messages[0]!.createSurface.dataModel).toEqual(result.data)
     delete messages[0]!.createSurface.dataModel
     expect(checkPage(messages, result.data)).toEqual([])
+  })
+})
+
+describe('standardPage', () => {
+  it('leaves out sections with no data', () => {
+    const i = input('cold-start')
+    const intent = inferIntent(i)
+    const data = buildPageData({ hotelId: intent.hotelId, locale: 'en-GB', signals: [] })
+    data.offers = []
+    data.experiences = []
+    data.reviews = []
+    const components = (standardPage(data, 'neutral').messages as Message[])[0]!.createSurface.components.map(c => c.component)
+    expect(components).not.toContain('OfferGrid')
+    expect(components).not.toContain('ExperienceGrid')
+    expect(components).not.toContain('ReviewHighlights')
+    expect(components).toContain('RoomList')
   })
 })
 

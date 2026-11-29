@@ -130,12 +130,23 @@ const MOOD: Record<Segment, string> = { family: 'sunny', couple: 'cosy', busines
 export function standardPage(data: PageData, segment: Segment): { messages: unknown[], data: PageData } {
   const prefix = data.meta.locale.slice(0, 2)
   const copy = STANDARD_COPY[prefix === 'es' || prefix === 'de' || prefix === 'fr' ? prefix : 'en']
-  const asset = findAssets({ hotelId: data.hotel.id, tags: ['hero'] })[0]?.id ?? Object.keys(data.assets)[0]!
+  const asset = findAssets({ hotelId: data.hotel.id, tags: ['hero'] })[0]?.id ?? Object.keys(data.assets)[0]
+  if (!asset) throw new Error(`hotel "${data.hotel.id}" has no hero image`)
+  // Sections without data are left out, as the brief asks of the model.
+  const has: Record<PageCopy['sections'][number], boolean> = {
+    booking: true,
+    quote: Boolean(data.quote),
+    rooms: data.rooms.length > 0,
+    offers: data.offers.length > 0,
+    experiences: data.experiences.length > 0,
+    local: false,
+    reviews: data.reviews.length > 0,
+    trust: true
+  }
+  const order: PageCopy['sections'] = ['booking', 'quote', 'rooms', 'offers', 'experiences', 'reviews', 'trust']
   return pageFromData(data, {
     hero: { headline: copy.headline[segment].replace('{city}', data.hotel.city), asset, mood: MOOD[segment] },
-    sections: data.quote
-      ? ['booking', 'quote', 'rooms', 'offers', 'experiences', 'reviews', 'trust']
-      : ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
+    sections: order.filter(s => has[s]),
     titles: copy.titles
   })
 }

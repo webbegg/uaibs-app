@@ -34,7 +34,6 @@ type Surface = { createSurface?: { dataModel?: unknown, components?: Array<Recor
 export function evaluatePage(result: ComposeResult): PageScore {
   const failures: string[] = []
   if (result.source !== 'model') failures.push(`served the standard page (${result.fallbackReason})`)
-  if (result.attempts.length > 2) failures.push(`needed ${result.attempts.length} attempts`)
 
   // What the model wrote: the messages without the injected data model.
   const written = (result.messages as Surface[]).map(m =>
@@ -46,7 +45,9 @@ export function evaluatePage(result: ComposeResult): PageScore {
     .filter((v): v is string => typeof v === 'string')
   const language = copyLanguage(copy)
   const expected = result.data.meta.locale.slice(0, 2)
-  if (language && language !== expected) failures.push(`copy language is ${language}, expected ${expected}`)
+  // Strict: an eval that cannot tell the language does not pass the page.
+  if (!language) failures.push(`copy language could not be told, expected ${expected}`)
+  else if (language !== expected) failures.push(`copy language is ${language}, expected ${expected}`)
 
   return { pass: failures.length === 0, failures, attempts: result.attempts.length, ...(language ? { language } : {}) }
 }

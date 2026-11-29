@@ -45,11 +45,17 @@ describe('evaluatePage', () => {
     expect(evaluatePage(result).failures).toContainEqual(expect.stringContaining('language'))
   })
 
-  it('fails the standard page and pages that needed more than one retry', async () => {
+  it('fails the standard page', async () => {
     const fallback = await composePage({ input: structuredClone(getPersona('cold-start').input) })
     expect(evaluatePage(fallback).failures).toContainEqual(expect.stringContaining('standard page'))
-    const slow = { ...asModelResult('family-de'), attempts: [{ problems: ['x'] }, { problems: ['y'] }, { problems: [] }] }
-    expect(evaluatePage(slow).failures).toContainEqual(expect.stringContaining('attempts'))
+  })
+
+  it('fails when the copy language cannot be told', () => {
+    const result = asModelResult('family-de')
+    for (const c of (result.messages as Message[])[0]!.createSurface.components) {
+      for (const key of ['headline', 'subhead', 'title', 'pitch', 'text']) if (typeof c[key] === 'string') c[key] = 'Spa'
+    }
+    expect(evaluatePage(result).failures).toContainEqual(expect.stringContaining('language'))
   })
 
   it('fails a page the guardrails reject', () => {

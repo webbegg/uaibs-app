@@ -50,6 +50,13 @@ describe('handleAction', () => {
     for (const body of bad) expect(() => handleAction(input(), body), JSON.stringify(body)).toThrow(ActionError)
   })
 
+  it('does not quote a room the search does not offer', () => {
+    const coldStart = structuredClone(getPersona('cold-start').input)
+    const feria = { checkIn: '2027-04-20', checkOut: '2027-04-25', adults: 2, children: [] }
+    expect(() => handleAction(coldStart, action('selectRoom', { roomId: 'sevilla-junior-suite', booking: feria }))).toThrow(/not available/)
+    expect(() => handleAction(coldStart, action('selectRoom', { roomId: 'sevilla-patio', booking: feria }))).not.toThrow()
+  })
+
   it('leaves other events to the client', () => {
     expect(handleAction(input(), action('viewOffer', { offerId: 'x' }))).toEqual({ handled: false, messages: [] })
   })

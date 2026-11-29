@@ -7,7 +7,7 @@ import type { PersonalizationInput } from '../../shared/profile/schema'
 import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
 import { buildPageData, quoteFor } from '../a2ui/page-data'
 import { inferIntent, reasonText } from '../personalization/intent'
-import { ToolError } from '../tools'
+import { searchAvailability, ToolError } from '../tools'
 
 export class ActionError extends Error {
   readonly statusCode = 400
@@ -87,6 +87,9 @@ export function handleAction(input: PersonalizationInput, body: unknown): Action
     }
     case 'selectRoom': {
       const { roomId, booking } = parse(selectRoomContext, action.context, 'room selection')
+      // Only rooms the search offers for this stay get a price.
+      const available = tool(() => searchAvailability({ hotelId: intent.hotelId, ...booking })).some(r => r.roomId === roomId)
+      if (!available) throw new ActionError(`room "${roomId}" is not available for this stay`)
       return { handled: true, messages: [update('/quote', tool(() => quoteFor(intent.hotelId, roomId, booking)))] }
     }
     default:
