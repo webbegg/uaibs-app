@@ -4,8 +4,9 @@
 // harness is `_references/a2ui/typescript/renderers/react/tests/adapter_harness.tsx`.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { parse } from 'yaml'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { Catalog, MessageProcessor, createFunctionImplementation } from '@a2ui/web_core'
@@ -172,8 +173,14 @@ describe('A2UI adapter conformance (core/adapter_conformance.yaml, v1.0)', () =>
             const button = target.element.matches('button') ? target : target.find('button')
             await button.trigger('click')
           }
-          // Action dispatch resolves its context asynchronously.
-          await new Promise(r => setTimeout(r, 0))
+          // Action dispatch resolves its context asynchronously: wait until
+          // the expected messages arrive instead of relying on timing.
+          const expectedSent = Math.max(
+            (step.expectOutbound as unknown[] | undefined)?.length ?? 0,
+            (step.expectActions as unknown[] | undefined)?.length ?? 0
+          )
+          await vi.waitFor(() => expect(outbound.length - before).toBeGreaterThanOrEqual(expectedSent))
+          await flushPromises()
           await nextTick()
 
           const rootEl = wrapper.element.nodeType === 1 && (wrapper.element as Element).hasAttribute('data-a2ui-id')
@@ -185,8 +192,11 @@ describe('A2UI adapter conformance (core/adapter_conformance.yaml, v1.0)', () =>
             expect(project(tree, expected)).toEqual(expected)
           }
           if (step.expectSameViewIdentity) {
+            expect(previous, 'expectSameViewIdentity needs a previous step').toBeDefined()
             for (const path of step.expectSameViewIdentity as string[]) {
-              expect(nodeAt(tree, path)?.el, `identity of ${path}`).toBe(nodeAt(previous!, path)?.el)
+              const before = nodeAt(previous!, path)?.el
+              expect(before, `${path} in previous tree`).toBeDefined()
+              expect(nodeAt(tree, path)?.el, `identity of ${path}`).toBe(before)
             }
           }
           if ('expectDataModel' in step) {
@@ -209,15 +219,17 @@ describe('A2UI adapter conformance (core/adapter_conformance.yaml, v1.0)', () =>
     })
   }
 
-  it('runs at least the core rendering cases', () => {
+  // Pinned exactly: a case that drifts into (or out of) the skip set fails
+  // here. Update the list when a component or harness feature lands.
+  it('runs exactly the supported cases', () => {
     const runnable = cases.filter(c => !skipReason(c)).map(c => c.name)
-    expect(runnable).toEqual(expect.arrayContaining([
+    expect(runnable).toEqual([
       'tree_hierarchy_declared_order',
       'single_message_v10_surface_render',
       'progressive_arrival_placeholder_upgrade_in_place',
       'dynamic_repeater_list_insert_delete_reorder_and_index',
       'two_way_binding_control_write_updates_dependents',
       'action_execution_event_vs_local_function_call'
-    ]))
+    ])
   })
 })

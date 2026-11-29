@@ -1,3 +1,5 @@
+import { lookup } from './layout'
+
 // Basic catalog icon names (catalogs/basic/v1) mapped to Lucide icons.
 export const FALLBACK_ICON = 'i-lucide-circle-help'
 
@@ -61,4 +63,9 @@ export const BASIC_ICONS: Record<string, string> = {
   volumeOff: 'i-lucide-volume-x',
   volumeUp: 'i-lucide-volume-2',
   warning: 'i-lucide-triangle-alert'
+}
+
+/** Nuxt UI icon for a basic-catalog icon name; unknown names get the fallback. */
+export function iconFor(name: unknown): string {
+  return lookup(BASIC_ICONS, name) ?? FALLBACK_ICON
 }

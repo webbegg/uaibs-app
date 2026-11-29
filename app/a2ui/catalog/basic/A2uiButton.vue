@@ -21,9 +21,15 @@ const look = computed(() => {
 })
 
 // The action runs synchronously in the click handler, so functions that
-// need user activation (openUrl) see the gesture.
+// need user activation (openUrl) see the gesture. A failed action (bad
+// context, throwing function) is logged, not left as an unhandled rejection.
 function onClick() {
-  void p.props.action?.()
+  const report = (err: unknown) => console.error(`[a2ui] action of "${p.node.componentId}" failed`, err)
+  try {
+    void Promise.resolve(p.props.action?.()).catch(report)
+  } catch (err) {
+    report(err)
+  }
 }
 </script>
 

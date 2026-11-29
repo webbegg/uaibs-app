@@ -17,12 +17,17 @@ const ALIGN: Record<string, string> = {
   stretch: 'items-stretch'
 }
 
+/** Own-key lookup: agent-supplied keys like `constructor` must not hit Object.prototype. */
+export function lookup(table: Record<string, string>, key: unknown): string | undefined {
+  return typeof key === 'string' && Object.hasOwn(table, key) ? table[key] : undefined
+}
+
 export function justifyClass(value: unknown): string | undefined {
-  return typeof value === 'string' ? JUSTIFY[value] : undefined
+  return lookup(JUSTIFY, value)
 }
 
 export function alignClass(value: unknown): string | undefined {
-  return typeof value === 'string' ? ALIGN[value] : undefined
+  return lookup(ALIGN, value)
 }
 
 /** `weight` is a flex-grow factor inside Row/Column. */

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { A2uiComponentProps } from '../types'
-import { BASIC_ICONS, FALLBACK_ICON } from './icons'
+import { iconFor } from './icons'
 import { weightStyle } from './layout'
 
 const p = defineProps<A2uiComponentProps<{ name?: string | { svgPath?: string }, weight?: number }>>()
 
 const svgPath = computed(() => typeof p.props.name === 'object' ? p.props.name?.svgPath : undefined)
-const iconName = computed(() => typeof p.props.name === 'string' ? (BASIC_ICONS[p.props.name] ?? FALLBACK_ICON) : FALLBACK_ICON)
+const iconName = computed(() => iconFor(p.props.name))
 </script>
 
 <template>
