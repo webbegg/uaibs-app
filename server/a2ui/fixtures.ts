@@ -4,9 +4,10 @@
 //
 // Each page is one A2UI v1.0 `createSurface` message. Components carry only
 // layout choices and copy; every fact is a binding into `buildPageData`.
-import type { PersonaId } from '../mocks/personas'
+import { getPersona, type PersonaId } from '../mocks/personas'
 import type { PageData } from '../../shared/hotel/page-data'
 import { HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
+import { inferIntent, reasonText } from '../personalization/intent'
 import { buildPageData, type PageDataInput } from './page-data'
 
 export const PAGE_SURFACE_ID = 'page'
@@ -25,6 +26,18 @@ interface PageCopy {
   roomPitch?: string
   experiencePitch?: string
   localNote?: string
+}
+
+/** Hotel, stay and "why you see this" lines from the persona's inferred intent. */
+function fromPersona(id: PersonaId): PageDataInput {
+  const { input } = getPersona(id)
+  const intent = inferIntent(input)
+  return {
+    hotelId: intent.hotelId,
+    locale: input.ctx.locale,
+    stay: intent.stay,
+    signals: intent.reasons.map(r => reasonText(r, input.ctx.locale))
+  }
 }
 
 function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data: PageData } {
@@ -81,24 +94,14 @@ function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data
 }
 
 export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], data: PageData }> = {
-  'family-de': () => page({
-    hotelId: 'uai-mallorca-family',
-    locale: 'de-DE',
-    stay: { checkIn: '2027-08-02', checkOut: '2027-08-09', adults: 2, children: [5, 9] },
-    signals: ['Ihre Suche: 2 Erwachsene, 2 Kinder, 7 Nächte im August', 'Sie kamen über eine Anzeige für Familienresorts']
-  }, {
+  'family-de': () => page(fromPersona('family-de'), {
     hero: { headline: 'Ein Sommer, an den sich die Kinder erinnern', subhead: 'Kinderclub, Familiensuiten und der Pool nur ein paar Schritte vom Strand.', asset: 'mallorca-hero-pool', mood: 'sunny', cta: 'Familiensuiten ansehen' },
     sections: ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
     titles: { rooms: 'Zimmer für Ihre Familie', offers: 'Angebote für Ihren Aufenthalt', experiences: 'Für Groß und Klein', reviews: 'Das sagen Familien' },
     roomPitch: 'Platz für alle, damit auch die Eltern zur Ruhe kommen.',
     offerPitch: 'Weniger planen, mehr Urlaub mit der ganzen Familie.'
   }),
-  'business-madrid': () => page({
-    hotelId: 'uai-madrid-ifema',
-    locale: 'es-ES',
-    stay: { checkIn: '2027-03-23', checkOut: '2027-03-25', adults: 1, children: [] },
-    signals: ['Tus estancias anteriores en hoteles de ciudad de la red (con tu consentimiento)', 'Viajes entre semana de 1–2 noches']
-  }, {
+  'business-madrid': () => page(fromPersona('business-madrid'), {
     hero: { headline: 'Bienvenido de nuevo a Madrid', subhead: 'A un paseo del recinto ferial, con espacio de coworking y salida tardía.', asset: 'madrid-lobby', mood: 'calm' },
     sections: ['quote', 'booking', 'offers', 'rooms', 'local', 'trust'],
     titles: { offers: 'Para tu viaje de trabajo', rooms: 'Habitaciones' },
@@ -106,12 +109,7 @@ export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], da
     roomPitch: 'Escritorio amplio y una habitación tranquila.',
     localNote: 'Previsión para tu llegada.'
   }),
-  'couple-fr': () => page({
-    hotelId: 'uai-costabrava-spa',
-    locale: 'fr-FR',
-    stay: { checkIn: '2027-06-04', checkOut: '2027-06-06', adults: 2, children: [] },
-    signals: ['Vous avez consulté la suite spa et le menu dégustation', 'Prévisions ensoleillées à destination']
-  }, {
+  'couple-fr': () => page(fromPersona('couple-fr'), {
     hero: { headline: 'Un week-end à deux face à la mer', subhead: 'Hôtel réservé aux adultes, spa et cuisine de la Costa Brava.', asset: 'costabrava-terrace', mood: 'cosy', cta: 'Voir les suites' },
     sections: ['offers', 'rooms', 'experiences', 'local', 'reviews', 'booking', 'trust'],
     titles: { offers: 'Escapades à deux', rooms: 'Chambres avec vue', experiences: 'À vivre sur place', reviews: 'Ils ont aimé' },
@@ -119,11 +117,7 @@ export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], da
     roomPitch: 'Pensée pour deux, avec la mer en toile de fond.',
     experiencePitch: 'Un moment à partager.'
   }),
-  'cold-start': () => page({
-    hotelId: 'uai-sevilla-centro',
-    locale: 'en-GB',
-    signals: ['No personal data: this is our standard page, ranked by season and popularity']
-  }, {
+  'cold-start': () => page(fromPersona('cold-start'), {
     hero: { headline: 'Stay in the heart of Seville', subhead: 'A boutique hotel with an Andalusian patio, steps from the old town.', asset: 'sevilla-patio', mood: 'calm' },
     sections: ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
     titles: { rooms: 'Rooms', offers: 'Offers', experiences: 'Things to do', reviews: 'Guest reviews' }
