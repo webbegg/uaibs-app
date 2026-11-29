@@ -5,21 +5,21 @@ import type { PersonalizationInput } from '../../shared/profile/schema'
 export const PERSONA_COOKIE = 'uaibs_persona'
 
 /**
- * The demo persona for this request: `?persona=` (remembered in a cookie),
- * then the cookie, then cold start. Stands in for the real ContextResolver
- * and ProfileStore until those exist.
- */
-/**
- * The visitor profile to personalise from. Demo personas only when the
- * switcher is on; otherwise the cold-start profile, until the real
- * ContextResolver and ProfileStore exist (T9, T10).
+ * The visitor profile to personalise from: the demo persona, or cold start
+ * when the switcher is off, until the real ContextResolver and ProfileStore
+ * exist (T10). Untrusted: composePage validates it (pageBasis).
  */
 export function profileForEvent(event: H3Event): PersonalizationInput {
-  const persona = useRuntimeConfig(event).public.personaSwitcher ? personaForEvent(event) : getPersona('cold-start')
-  return structuredClone(persona.input)
+  return structuredClone(personaForEvent(event).input)
 }
 
+/**
+ * The demo persona for this request: `?persona=` (remembered in a cookie),
+ * then the cookie, then cold start. With the switcher off, always cold start:
+ * no query or cookie can pick a mock profile in a real deployment.
+ */
 export function personaForEvent(event: H3Event): Persona {
+  if (!useRuntimeConfig(event).public.personaSwitcher) return getPersona('cold-start')
   const query = getQuery(event).persona
   const id = pickPersonaId({ query, cookie: getCookie(event, PERSONA_COOKIE) })
   if (query !== undefined) setCookie(event, PERSONA_COOKIE, id, { path: '/', sameSite: 'lax', httpOnly: false })

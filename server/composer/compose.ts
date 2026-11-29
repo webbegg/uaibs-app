@@ -8,15 +8,17 @@
 // copy → one retry with the problems → standard page.
 import { generateText, type LanguageModel, type ModelMessage } from 'ai'
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory, type A2uiRequestProcessor } from '@a2ui/agent'
-import type { PersonalizationInput } from '../../shared/profile/schema'
+import { personalizationInputSchema, type PersonalizationInput } from '../../shared/profile/schema'
 import type { PageData } from '../../shared/hotel/page-data'
 import { HOTEL_CATALOG_ID, hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
 import { HOTELS } from '../mocks/network'
+import { getPersona } from '../mocks/personas'
 import { inferIntent, reasonText, type Intent } from '../personalization/intent'
 import { buildPageData } from '../a2ui/page-data'
 import { PAGE_SURFACE_ID, standardPage } from '../a2ui/fixtures'
 import { checkPage, copyItems } from './guardrails'
 import { modelPolicyCheck, type PolicyCheck } from './policy'
+import { pageKey, type PageCache } from './page-cache'
 
 export interface ComposeAttempt {
   /** Why the page was rejected; empty when it was used. */
@@ -29,7 +31,9 @@ export interface ComposeResult {
   data: PageData
   intent: Intent
   source: 'model' | 'fallback'
-  fallbackReason?: 'no-model' | 'invalid' | 'model-error' | 'policy-error' | 'timeout' | 'aborted'
+  fallbackReason?: 'no-model' | 'invalid' | 'model-error' | 'policy-error' | 'timeout' | 'aborted' | 'rate-limited'
+  /** For model pages: served from the page cache, with no model call. */
+  cached?: boolean
   attempts: ComposeAttempt[]
 }
 
@@ -45,6 +49,61 @@ export interface ComposeOptions {
   timeoutMs?: number
   /** E.g. the client went away. */
   abortSignal?: AbortSignal
+  /** Composed pages by what the model saw; hits need no model call. */
+  cache?: PageCache
+  /**
+   * Asked once before composing (up to `maxAttempts` model calls plus their
+   * policy checks). False serves the standard page: the rate limit.
+   */
+  allowModelCall?: () => boolean
+}
+
+export interface PageBasis {
+  /** The validated profile the page is built from. */
+  input: PersonalizationInput
+  intent: Intent
+  data: PageData
+}
+
+function basisOf(input: PersonalizationInput): PageBasis {
+  const intent = inferIntent(input)
+  const data = buildPageData({
+    hotelId: intent.hotelId,
+    locale: input.ctx.locale,
+    stay: intent.stay,
+    signals: intent.reasons.map(r => reasonText(r, input.ctx.locale))
+  })
+  return { input, intent, data }
+}
+
+/**
+ * Intent and page data for a visitor profile, whatever it holds. A profile
+ * that is invalid, or whose signals the tools reject (an unknown hotel, a
+ * stay that ends before it starts), gives the page without those signals,
+ * then the cold-start page: a visitor always gets a page.
+ */
+export function pageBasis(raw: unknown): PageBasis {
+  const parsed = personalizationInputSchema.safeParse(raw)
+  if (parsed.success) {
+    const input = parsed.data
+    const { network: _network, ...withoutNetwork } = input
+    for (const candidate of [input, { ...withoutNetwork, session: { searches: [], viewed: [], clicked: [] } }]) {
+      try {
+        return basisOf(candidate)
+      } catch {
+        // try with less
+      }
+    }
+  }
+  // No details of the input are logged: it is personal data.
+  console.warn('[composer] visitor profile unusable, serving the cold-start page')
+  return basisOf(structuredClone(getPersona('cold-start').input))
+}
+
+/** The standard page for a visitor: no model, the server's data only. */
+export function standardPageFor(raw: unknown): { messages: unknown[], data: PageData } {
+  const { intent, data } = pageBasis(raw)
+  return standardPage(data, intent.segment)
 }
 
 export const DEFAULT_COMPOSE_TIMEOUT_MS = 15_000
@@ -142,22 +201,25 @@ function withData(messages: unknown[], data: PageData): unknown[] {
 }
 
 export async function composePage(options: ComposeOptions): Promise<ComposeResult> {
-  const { input, model, maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS } = options
-  const intent = inferIntent(input)
-  const data = buildPageData({
-    hotelId: intent.hotelId,
-    locale: input.ctx.locale,
-    stay: intent.stay,
-    signals: intent.reasons.map(r => reasonText(r, input.ctx.locale))
-  })
+  const { model, maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS, cache } = options
+  const { input, intent, data } = pageBasis(options.input)
   const fallback = (fallbackReason: NonNullable<ComposeResult['fallbackReason']>, attempts: ComposeAttempt[]): ComposeResult =>
     ({ messages: standardPage(data, intent.segment).messages, data, intent, source: 'fallback', fallbackReason, attempts })
 
   if (!model) return fallback('no-model', [])
 
-  const policy = options.policy ?? modelPolicyCheck(model)
   const system = systemPrompt()
-  const conversation: ModelMessage[] = [{ role: 'user', content: buildBrief(input, intent, data) }]
+  const brief = buildBrief(input, intent, data)
+  const key = pageKey(system, brief)
+  const hit = cache?.get(key)
+  // Same brief, so the same page; checked again against this visitor's data.
+  if (hit && !checkPage(hit, data).length) {
+    return { messages: withData(hit, data), data, intent, source: 'model', cached: true, attempts: [] }
+  }
+  if (options.allowModelCall && !options.allowModelCall()) return fallback('rate-limited', [])
+
+  const policy = options.policy ?? modelPolicyCheck(model)
+  const conversation: ModelMessage[] = [{ role: 'user', content: brief }]
   const attempts: ComposeAttempt[] = []
   const deadline = AbortSignal.timeout(timeoutMs)
   const abortSignal = options.abortSignal ? AbortSignal.any([options.abortSignal, deadline]) : deadline
@@ -188,7 +250,10 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
       }
     }
     attempts.push({ problems })
-    if (!problems.length) return { messages: withData(messages, data), data, intent, source: 'model', attempts }
+    if (!problems.length) {
+      cache?.set(key, messages)
+      return { messages: withData(messages, data), data, intent, source: 'model', cached: false, attempts }
+    }
     conversation.push(
       { role: 'assistant', content: text },
       { role: 'user', content: `The page was rejected:\n${problems.map(p => `- ${p}`).join('\n')}\nWrite the whole page again and fix these. The same rules apply.` }

@@ -29,6 +29,11 @@ export default defineNuxtConfig({
     // Without a key the composer serves the standard page.
     anthropicApiKey: '',
     composerModel: 'claude-haiku-5-5',
+    // Composed pages by brief (see server/composer/page-cache.ts).
+    composerCache: { ttlMs: 60 * 60_000 },
+    // Compositions (cache misses) per client IP and overall, per window. A
+    // composition is up to 4 model calls. Beyond it: the standard page.
+    composerRateLimit: { perClient: 10, global: 120, windowMs: 10 * 60_000, trustProxy: false },
     public: {
       // Demo persona switcher (mock visitor profiles). On in dev; set
       // NUXT_PUBLIC_PERSONA_SWITCHER=true to show it in a deployed demo.
@@ -36,10 +41,9 @@ export default defineNuxtConfig({
     }
   },
 
-  // Hybrid rendering: public pages are server-rendered (SEO, fast first paint);
-  // the booking flow runs client-only.
+  // `/` is server-rendered per request (the standard page for this visitor,
+  // then the composed page streams in); the booking flow runs client-only.
   routeRules: {
-    '/': { prerender: true },
     '/booking/**': { ssr: false }
   },
 

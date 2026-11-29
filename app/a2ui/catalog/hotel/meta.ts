@@ -90,7 +90,19 @@ export interface HotelMeta {
   shortDate: (iso: string) => string
 }
 
-export function createHotelMeta(locale = 'en-GB', currency = 'EUR'): HotelMeta {
+/** `value` if Intl accepts it for `kind`, else `fallback` (a bad `/meta` must not break the page). */
+function supported(value: string, fallback: string, check: (v: string) => unknown): string {
+  try {
+    check(value)
+    return value
+  } catch {
+    return fallback
+  }
+}
+
+export function createHotelMeta(requestedLocale = 'en-GB', requestedCurrency = 'EUR'): HotelMeta {
+  const locale = supported(requestedLocale, 'en-GB', v => new Intl.Locale(v))
+  const currency = supported(requestedCurrency, 'EUR', v => new Intl.NumberFormat('en', { style: 'currency', currency: v }))
   const prefix = locale.slice(0, 2) as keyof typeof MESSAGES
   const lang = Object.hasOwn(MESSAGES, prefix) ? prefix : 'en'
   const messages = MESSAGES[lang]
