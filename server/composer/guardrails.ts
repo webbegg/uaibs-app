@@ -333,6 +333,11 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
           break
       }
     }
+    // A room card's Book buttons need /choice to say which rate was clicked;
+    // without it the card would show rates nobody can book.
+    if (c.component === 'RoomCard' && c.action !== undefined && c.choice === undefined) {
+      add('prop', `${where}: a RoomCard with an action needs "choice" bound to /choice`, c.id)
+    }
   }
   return violations
 }

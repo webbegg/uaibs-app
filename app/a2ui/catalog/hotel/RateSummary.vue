@@ -16,8 +16,10 @@ const p = defineProps<A2uiComponentProps<{
 }>>()
 const { t, money, shortDate } = useHotelMeta()
 
+// With a quote, the stay it was priced for; the search bar may hold another.
+const party = computed(() => p.props.quote?.stay ?? p.props.booking)
 const stay = computed(() => {
-  const b = p.props.booking
+  const b = party.value
   if (!b?.checkIn || !b.checkOut) return undefined
   return { ...b, nights: nightsBetween(b.checkIn, b.checkOut) }
 })
@@ -85,15 +87,15 @@ const cancellation = computed(() => {
       </div>
 
       <p
-        v-if="p.props.booking"
+        v-if="party"
         class="flex items-center gap-1.5 text-sm text-muted"
       >
         <UIcon
           name="i-lucide-users"
           class="size-4"
         />
-        {{ t('adultCount', { n: p.props.booking.adults }) }}<template v-if="p.props.booking.children.length">
-          , {{ t('childCount', { n: p.props.booking.children.length }) }}
+        {{ t('adultCount', { n: party.adults }) }}<template v-if="party.children.length">
+          , {{ t('childCount', { n: party.children.length }) }}
         </template>
       </p>
     </div>

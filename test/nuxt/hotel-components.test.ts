@@ -104,8 +104,8 @@ describe('hotel components', () => {
     w.unmount()
   })
 
-  it('search bar writes the guest count back to the data model', async () => {
-    const { w, surface } = await render('family-de', undefined, { attachTo: document.body })
+  it('search bar keeps edits as a draft and writes them to the data model on Search', async () => {
+    const { w, surface, actions } = await render('family-de', undefined, { attachTo: document.body })
     await w.find('[data-a2ui-type="BookingWidget"] [aria-label^="Gäste"]').trigger('click')
     await flushPromises()
     // The popover content is teleported to the body.
@@ -114,6 +114,13 @@ describe('hotel components', () => {
     adults.dispatchEvent(new Event('input'))
     adults.dispatchEvent(new Event('blur'))
     await flushPromises()
+    // Not searched yet: the page data still describes the searched stay.
+    expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(2)
+    expect(w.find('[data-testid="guests"]').text()).toBe('3 Erwachsene, 2 Kinder')
+    await w.find('[data-a2ui-type="BookingWidget"]').trigger('submit')
+    await flushPromises()
+    expect(actions.map(a => a.name)).toEqual(['searchAvailability'])
+    expect((actions[0]!.context as { booking: PageData['booking'] }).booking.adults).toBe(3)
     expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(3)
     w.unmount()
   })
@@ -157,6 +164,18 @@ describe('hotel components', () => {
     expect(text).toContain(data.hotel.phone)
     expect(text).toContain(data.quote!.roomName)
     expect(text).toContain(createHotelMeta('es-ES').money(data.quote!.totalCents))
+    w.unmount()
+  })
+
+  it('reservation summary shows the stay the quote was priced for, not later edits', async () => {
+    const { w, surface } = await render('business-madrid')
+    const before = w.find('[data-a2ui-type="RateSummary"]').text()
+    const booking = surface.dataModel.get('/booking') as PageData['booking']
+    surface.dataModel.set('/booking', { ...booking, adults: 4, checkOut: '2027-08-12' })
+    await flushPromises()
+    const after = w.find('[data-a2ui-type="RateSummary"]').text()
+    expect(after).toBe(before)
+    expect(after).not.toContain('4 adultos')
     w.unmount()
   })
 

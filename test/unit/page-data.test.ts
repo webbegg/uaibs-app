@@ -83,6 +83,8 @@ describe('buildPageData', () => {
     expect(data.quote?.ratePlanId).toBe('flex')
     expect(data.quote?.freeCancellation).toBe(true)
     expect(data.quote?.roomName).toBe(data.rooms[0]!.name)
+    // The quote names the stay it was priced for, so nothing shows it next to another one.
+    expect(data.quote?.stay).toEqual(FAMILY.stay)
     const flex = data.rooms[0]!.rates!.filter(r => r.ratePlanId === 'flex')
     expect(data.quote?.totalCents).toBe(Math.min(...flex.map(r => r.totalCents)))
   })

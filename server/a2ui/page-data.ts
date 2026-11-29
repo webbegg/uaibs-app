@@ -26,15 +26,19 @@ function cheapestFlex(hotelId: string, roomId: string, stay: NonNullable<PageDat
   return flex.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
 }
 
+/** The visitor asked for a rate the hotel does not sell for this room and stay. */
+export class RateNotSoldError extends Error {}
+
 /**
  * The RateSummary quote for one room: the rate the visitor chose, or its
- * cheapest flexible rate. Throws when the chosen rate is not sold.
+ * cheapest flexible rate. Throws RateNotSoldError when the chosen rate is
+ * not sold.
  */
 export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>, choice: ChoiceView = {}): QuoteView {
   let q = cheapestFlex(hotelId, roomId, stay)
   if (choice.ratePlanId || choice.board) {
     const chosen = quoteRates({ hotelId, roomId, ...stay }).find(r => r.ratePlanId === choice.ratePlanId && r.board === choice.board)
-    if (!chosen) throw new Error(`rate "${choice.ratePlanId}/${choice.board}" is not sold for room "${roomId}"`)
+    if (!chosen) throw new RateNotSoldError(`the chosen rate is not sold for room "${roomId}"`)
     q = chosen
   }
   return {
@@ -46,7 +50,8 @@ export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<Page
     nights: q.nights,
     totalCents: q.totalCents,
     freeCancellation: q.freeCancellation,
-    freeCancellationHours: q.freeCancellationHours
+    freeCancellationHours: q.freeCancellationHours,
+    stay: { checkIn: stay.checkIn, checkOut: stay.checkOut, adults: stay.adults, children: [...stay.children] }
   }
 }
 

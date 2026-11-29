@@ -66,6 +66,12 @@ describe('checkPage', () => {
       expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['binding-path', 'hero'], ['binding-path', 'booking']])
     })
 
+    it('needs the room card choice when its rates can be booked', () => {
+      const { messages, data, component } = modelOutput()
+      delete component('room_card').choice
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['prop', 'room_card']])
+    })
+
     it('binds the room card choice only to /choice', () => {
       const { messages, data, component } = modelOutput()
       component('room_card').choice = { '@path': '/booking' }

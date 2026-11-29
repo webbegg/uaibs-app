@@ -7,7 +7,9 @@ import { nightsBetween, useHotelMeta } from './meta'
 import { datesInvalid, emptyBooking, MAX_ADULTS, MAX_CHILDREN, withAdults, withChildAge, withChildCount, withRange } from './booking-form'
 
 // The search bar: dates (range calendar), guests and Search, in one raised
-// bar. Edits write `/booking` through its two-way binding.
+// bar. Edits stay in a local draft; Search writes the draft to `/booking`
+// (two-way binding) and fires the search. So `/booking` always describes
+// the searched stay that the rooms, rates and quote were priced for.
 const p = defineProps<A2uiComponentProps<{
   booking?: BookingView
   setBooking?: (value: BookingView) => void
@@ -18,7 +20,11 @@ const { t, shortDate } = useHotelMeta()
 const AGES = Array.from({ length: 18 }, (_, age) => ({ label: String(age), value: age }))
 const minDate = today(getLocalTimeZone())
 
-const booking = computed<BookingView>(() => p.props.booking ?? emptyBooking())
+const copyOf = (b: BookingView | undefined): BookingView => (b ? { ...b, children: [...b.children] } : emptyBooking())
+const draft = ref<BookingView>(copyOf(p.props.booking))
+// A new search result (or any server update of /booking) resets the draft.
+watch(() => p.props.booking, b => draft.value = copyOf(b), { deep: true })
+const booking = computed<BookingView>(() => draft.value)
 const invalid = computed(() => datesInvalid(booking.value))
 const nights = computed(() => nightsBetween(booking.value.checkIn, booking.value.checkOut))
 
@@ -51,11 +57,12 @@ const range = computed({
 })
 
 function write(next: BookingView) {
-  p.props.setBooking?.(next)
+  draft.value = next
 }
 
 function search() {
   if (invalid.value) return
+  p.props.setBooking?.(copyOf(draft.value))
   try {
     void Promise.resolve(p.props.action?.()).catch((err: unknown) => console.error('[a2ui] BookingWidget search failed', err))
   } catch (err) {
