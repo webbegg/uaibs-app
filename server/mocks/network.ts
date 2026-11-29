@@ -8,6 +8,12 @@ export interface Hotel {
   name: string
   city: string
   country: string
+  /** Fictional street address and phone (mock data). */
+  address: string
+  phone: string
+  /** Local times, HH:MM. */
+  checkInTime: string
+  checkOutTime: string
   /** Legal entity operating the hotel (consent is per brand). */
   brand: string
   tags: string[]
@@ -27,6 +33,9 @@ export interface Room {
   units: number
   baseNightlyCents: number
   tags: string[]
+  sizeM2: number
+  /** Amenity keys, labelled in the renderer. */
+  amenities: string[]
 }
 
 export interface RatePlan {
@@ -89,6 +98,10 @@ export const HOTELS: Hotel[] = [
     name: 'UAI Alcúdia Family Resort',
     city: 'Alcúdia',
     country: 'ES',
+    address: 'Avinguda de la Platja 12, 07400 Alcúdia, Illes Balears',
+    phone: '+34 971 000 101',
+    checkInTime: '15:00',
+    checkOutTime: '11:00',
     brand: 'UAI Resorts S.L.',
     tags: ['family', 'beach', 'resort', 'pool'],
     climateC: [15, 15, 17, 20, 24, 28, 31, 31, 28, 24, 19, 16],
@@ -100,6 +113,10 @@ export const HOTELS: Hotel[] = [
     name: 'UAI Madrid Campo de las Naciones',
     city: 'Madrid',
     country: 'ES',
+    address: 'Avenida del Campo de las Naciones 3, 28042 Madrid',
+    phone: '+34 910 000 202',
+    checkInTime: '14:00',
+    checkOutTime: '12:00',
     brand: 'UAI Urban Hotels S.A.',
     tags: ['business', 'city', 'convention', 'coworking'],
     climateC: [10, 12, 16, 18, 22, 28, 32, 31, 27, 20, 14, 10],
@@ -111,6 +128,10 @@ export const HOTELS: Hotel[] = [
     name: 'UAI Begur Adults-Only Spa',
     city: 'Begur',
     country: 'ES',
+    address: 'Carrer del Far 7, 17255 Begur, Girona',
+    phone: '+34 972 000 303',
+    checkInTime: '15:00',
+    checkOutTime: '12:00',
     brand: 'UAI Resorts S.L.',
     tags: ['couple', 'adults-only', 'spa', 'gastronomy', 'beach'],
     climateC: [13, 14, 16, 18, 21, 25, 28, 28, 25, 21, 17, 14],
@@ -122,6 +143,10 @@ export const HOTELS: Hotel[] = [
     name: 'UAI Sevilla Santa Cruz',
     city: 'Sevilla',
     country: 'ES',
+    address: 'Calle de los Naranjos 21, 41004 Sevilla',
+    phone: '+34 954 000 404',
+    checkInTime: '14:00',
+    checkOutTime: '11:00',
     brand: 'UAI Urban Hotels S.A.',
     tags: ['city', 'culture', 'boutique'],
     climateC: [16, 18, 22, 24, 28, 33, 36, 36, 32, 26, 20, 17],
@@ -131,15 +156,15 @@ export const HOTELS: Hotel[] = [
 ]
 
 export const ROOMS: Room[] = [
-  { id: 'mallorca-double-garden', hotelId: 'uai-mallorca-family', name: 'Garden Double', maxOccupancy: 3, adultsOnly: false, units: 40, baseNightlyCents: 14_000, tags: ['garden'] },
-  { id: 'mallorca-family-suite', hotelId: 'uai-mallorca-family', name: 'Family Suite', maxOccupancy: 5, adultsOnly: false, units: 18, baseNightlyCents: 24_000, tags: ['family', 'two-bedrooms'] },
-  { id: 'mallorca-swimup-family', hotelId: 'uai-mallorca-family', name: 'Swim-up Family Room', maxOccupancy: 4, adultsOnly: false, units: 6, baseNightlyCents: 29_000, tags: ['family', 'pool'] },
-  { id: 'madrid-standard', hotelId: 'uai-madrid-ifema', name: 'Standard King', maxOccupancy: 2, adultsOnly: false, units: 120, baseNightlyCents: 11_000, tags: ['desk'] },
-  { id: 'madrid-executive', hotelId: 'uai-madrid-ifema', name: 'Executive Room', maxOccupancy: 2, adultsOnly: false, units: 30, baseNightlyCents: 16_000, tags: ['desk', 'lounge-access', 'business'] },
-  { id: 'costabrava-sea-view', hotelId: 'uai-costabrava-spa', name: 'Sea View Double', maxOccupancy: 2, adultsOnly: true, units: 24, baseNightlyCents: 21_000, tags: ['sea-view', 'romantic'] },
-  { id: 'costabrava-spa-suite', hotelId: 'uai-costabrava-spa', name: 'Spa Suite with Private Terrace', maxOccupancy: 2, adultsOnly: true, units: 6, baseNightlyCents: 34_000, tags: ['spa', 'terrace', 'romantic'] },
-  { id: 'sevilla-patio', hotelId: 'uai-sevilla-centro', name: 'Patio Double', maxOccupancy: 2, adultsOnly: false, units: 20, baseNightlyCents: 13_000, tags: ['patio'] },
-  { id: 'sevilla-junior-suite', hotelId: 'uai-sevilla-centro', name: 'Junior Suite', maxOccupancy: 3, adultsOnly: false, units: 8, baseNightlyCents: 19_000, tags: ['rooftop-view'] }
+  { id: 'mallorca-double-garden', hotelId: 'uai-mallorca-family', name: 'Garden Double', maxOccupancy: 3, adultsOnly: false, units: 40, baseNightlyCents: 14_000, tags: ['garden'], sizeM2: 26, amenities: ['air-conditioning', 'wifi', 'terrace', 'safe', 'minibar', 'hairdryer'] },
+  { id: 'mallorca-family-suite', hotelId: 'uai-mallorca-family', name: 'Family Suite', maxOccupancy: 5, adultsOnly: false, units: 18, baseNightlyCents: 24_000, tags: ['family', 'two-bedrooms'], sizeM2: 48, amenities: ['air-conditioning', 'wifi', 'two-bathrooms', 'kitchenette', 'cots', 'balcony', 'safe', 'smart-tv'] },
+  { id: 'mallorca-swimup-family', hotelId: 'uai-mallorca-family', name: 'Swim-up Family Room', maxOccupancy: 4, adultsOnly: false, units: 6, baseNightlyCents: 29_000, tags: ['family', 'pool'], sizeM2: 38, amenities: ['pool-access', 'air-conditioning', 'wifi', 'terrace', 'cots', 'safe', 'smart-tv'] },
+  { id: 'madrid-standard', hotelId: 'uai-madrid-ifema', name: 'Standard King', maxOccupancy: 2, adultsOnly: false, units: 120, baseNightlyCents: 11_000, tags: ['desk'], sizeM2: 22, amenities: ['desk', 'wifi', 'air-conditioning', 'coffee-machine', 'soundproofing', 'safe'] },
+  { id: 'madrid-executive', hotelId: 'uai-madrid-ifema', name: 'Executive Room', maxOccupancy: 2, adultsOnly: false, units: 30, baseNightlyCents: 16_000, tags: ['desk', 'lounge-access', 'business'], sizeM2: 30, amenities: ['lounge-access', 'desk', 'wifi', 'air-conditioning', 'coffee-machine', 'soundproofing', 'bathrobe', 'safe'] },
+  { id: 'costabrava-sea-view', hotelId: 'uai-costabrava-spa', name: 'Sea View Double', maxOccupancy: 2, adultsOnly: true, units: 24, baseNightlyCents: 21_000, tags: ['sea-view', 'romantic'], sizeM2: 28, amenities: ['sea-view', 'balcony', 'air-conditioning', 'wifi', 'bathrobe', 'coffee-machine'] },
+  { id: 'costabrava-spa-suite', hotelId: 'uai-costabrava-spa', name: 'Spa Suite with Private Terrace', maxOccupancy: 2, adultsOnly: true, units: 6, baseNightlyCents: 34_000, tags: ['spa', 'terrace', 'romantic'], sizeM2: 45, amenities: ['private-terrace', 'hot-tub', 'sea-view', 'air-conditioning', 'wifi', 'bathrobe', 'coffee-machine', 'minibar'] },
+  { id: 'sevilla-patio', hotelId: 'uai-sevilla-centro', name: 'Patio Double', maxOccupancy: 2, adultsOnly: false, units: 20, baseNightlyCents: 13_000, tags: ['patio'], sizeM2: 20, amenities: ['patio-view', 'air-conditioning', 'wifi', 'soundproofing', 'safe', 'hairdryer'] },
+  { id: 'sevilla-junior-suite', hotelId: 'uai-sevilla-centro', name: 'Junior Suite', maxOccupancy: 3, adultsOnly: false, units: 8, baseNightlyCents: 19_000, tags: ['rooftop-view'], sizeM2: 34, amenities: ['rooftop-view', 'air-conditioning', 'wifi', 'sofa-bed', 'coffee-machine', 'bathrobe', 'safe'] }
 ]
 
 /** Nights a room is closed for sale (sold out), `from` inclusive, `to` exclusive. */

@@ -11,7 +11,13 @@ const MESSAGES = {
     nonRefundable: 'Non-refundable', continue: 'Continue to booking', aiNotice: 'This page was put together with AI',
     whyYouSee: 'Why you see this', optOut: 'Show the standard page', reviews: 'What guests say', minutes: '{n} min',
     bestPrice: 'Best price when you book direct', securePayment: 'Secure payment', directSupport: 'Help from the hotel team', freeCancellation: 'Free cancellation',
-    sunny: 'Sunny', cloudy: 'Cloudy', rain: 'Rain', weatherIn: 'Weather in {city}'
+    sunny: 'Sunny', cloudy: 'Cloudy', rain: 'Rain', weatherIn: 'Weather in {city}',
+    selectDates: 'Select dates', anyDates: 'Any dates', guests: 'Guests', nights: '{n} {night}', adultCount: '{n} {adult}', childCount: '{n} {child}', done: 'Done',
+    size: '{n} m²', maxGuests: 'Max. {n} {guest}', unitsLeft: '{n} available', more: '+{n} more', photo: 'Photo {n} of {total}',
+    lowestRate: 'Lowest rate', from: 'From', book: 'Book', forStay: 'for {n} {night}, taxes included', flexible: 'Flexible cancellation',
+    nonRefundableTerms: 'The full amount is charged if you cancel.', noDatesRates: 'Choose your dates to see rates.',
+    yourStay: 'Your stay', fromTime: 'from {time}', untilTime: 'until {time}', chooseRate: 'Choose a room and rate to continue', stepDates: 'Dates', stepRoom: 'Room',
+    board_RO: 'Room only', board_BB: 'Bed and breakfast', board_HB: 'Half board', board_AI: 'All inclusive'
   },
   es: {
     checkIn: 'Entrada', checkOut: 'Salida', adults: 'Adultos', children: 'Niños', childAge: 'Edad del niño {n}', search: 'Buscar',
@@ -20,7 +26,13 @@ const MESSAGES = {
     nonRefundable: 'No reembolsable', continue: 'Continuar con la reserva', aiNotice: 'Esta página se ha creado con IA',
     whyYouSee: 'Por qué ves esto', optOut: 'Ver la página estándar', reviews: 'Lo que dicen los huéspedes', minutes: '{n} min',
     bestPrice: 'Mejor precio reservando directo', securePayment: 'Pago seguro', directSupport: 'Atención del equipo del hotel', freeCancellation: 'Cancelación gratuita',
-    sunny: 'Soleado', cloudy: 'Nublado', rain: 'Lluvia', weatherIn: 'El tiempo en {city}'
+    sunny: 'Soleado', cloudy: 'Nublado', rain: 'Lluvia', weatherIn: 'El tiempo en {city}',
+    selectDates: 'Elige fechas', anyDates: 'Cualquier fecha', guests: 'Huéspedes', nights: '{n} {night}', adultCount: '{n} {adult}', childCount: '{n} {child}', done: 'Listo',
+    size: '{n} m²', maxGuests: 'Máx. {n} {guest}', unitsLeft: '{n} disponibles', more: '+{n} más', photo: 'Foto {n} de {total}',
+    lowestRate: 'Tarifa más baja', from: 'Desde', book: 'Reservar', forStay: 'por {n} {night}, impuestos incluidos', flexible: 'Cancelación flexible',
+    nonRefundableTerms: 'Si cancelas, se cobra el importe total.', noDatesRates: 'Elige tus fechas para ver las tarifas.',
+    yourStay: 'Tu estancia', fromTime: 'desde las {time}', untilTime: 'hasta las {time}', chooseRate: 'Elige habitación y tarifa para continuar', stepDates: 'Fechas', stepRoom: 'Habitación',
+    board_RO: 'Solo alojamiento', board_BB: 'Alojamiento y desayuno', board_HB: 'Media pensión', board_AI: 'Todo incluido'
   },
   de: {
     checkIn: 'Anreise', checkOut: 'Abreise', adults: 'Erwachsene', children: 'Kinder', childAge: 'Alter Kind {n}', search: 'Suchen',
@@ -29,7 +41,13 @@ const MESSAGES = {
     nonRefundable: 'Nicht erstattbar', continue: 'Weiter zur Buchung', aiNotice: 'Diese Seite wurde mit KI zusammengestellt',
     whyYouSee: 'Warum Sie das sehen', optOut: 'Standardseite anzeigen', reviews: 'Das sagen unsere Gäste', minutes: '{n} Min.',
     bestPrice: 'Bester Preis bei Direktbuchung', securePayment: 'Sichere Zahlung', directSupport: 'Hilfe vom Hotelteam', freeCancellation: 'Kostenlose Stornierung',
-    sunny: 'Sonnig', cloudy: 'Bewölkt', rain: 'Regen', weatherIn: 'Wetter in {city}'
+    sunny: 'Sonnig', cloudy: 'Bewölkt', rain: 'Regen', weatherIn: 'Wetter in {city}',
+    selectDates: 'Reisedaten', anyDates: 'Beliebige Daten', guests: 'Gäste', nights: '{n} {night}', adultCount: '{n} {adult}', childCount: '{n} {child}', done: 'Fertig',
+    size: '{n} m²', maxGuests: 'Max. {n} {guest}', unitsLeft: '{n} verfügbar', more: '+{n} weitere', photo: 'Foto {n} von {total}',
+    lowestRate: 'Niedrigster Tarif', from: 'Ab', book: 'Buchen', forStay: 'für {n} {night}, inkl. Steuern', flexible: 'Flexible Stornierung',
+    nonRefundableTerms: 'Bei Stornierung wird der volle Betrag berechnet.', noDatesRates: 'Wählen Sie Ihre Daten, um die Tarife zu sehen.',
+    yourStay: 'Ihr Aufenthalt', fromTime: 'ab {time} Uhr', untilTime: 'bis {time} Uhr', chooseRate: 'Wählen Sie Zimmer und Tarif, um fortzufahren', stepDates: 'Daten', stepRoom: 'Zimmer',
+    board_RO: 'Nur Übernachtung', board_BB: 'Übernachtung mit Frühstück', board_HB: 'Halbpension', board_AI: 'All inclusive'
   },
   fr: {
     checkIn: 'Arrivée', checkOut: 'Départ', adults: 'Adultes', children: 'Enfants', childAge: 'Âge de l’enfant {n}', search: 'Rechercher',
@@ -38,16 +56,24 @@ const MESSAGES = {
     nonRefundable: 'Non remboursable', continue: 'Continuer la réservation', aiNotice: 'Cette page a été composée avec l’IA',
     whyYouSee: 'Pourquoi vous voyez ceci', optOut: 'Voir la page standard', reviews: 'L’avis de nos clients', minutes: '{n} min',
     bestPrice: 'Meilleur prix en direct', securePayment: 'Paiement sécurisé', directSupport: 'L’équipe de l’hôtel à votre écoute', freeCancellation: 'Annulation gratuite',
-    sunny: 'Ensoleillé', cloudy: 'Nuageux', rain: 'Pluie', weatherIn: 'Météo à {city}'
+    sunny: 'Ensoleillé', cloudy: 'Nuageux', rain: 'Pluie', weatherIn: 'Météo à {city}',
+    selectDates: 'Choisir les dates', anyDates: 'Dates libres', guests: 'Voyageurs', nights: '{n} {night}', adultCount: '{n} {adult}', childCount: '{n} {child}', done: 'OK',
+    size: '{n} m²', maxGuests: 'Max. {n} {guest}', unitsLeft: '{n} disponibles', more: '+{n} de plus', photo: 'Photo {n} sur {total}',
+    lowestRate: 'Tarif le plus bas', from: 'À partir de', book: 'Réserver', forStay: 'pour {n} {night}, taxes incluses', flexible: 'Annulation flexible',
+    nonRefundableTerms: 'Le montant total est facturé en cas d’annulation.', noDatesRates: 'Choisissez vos dates pour voir les tarifs.',
+    yourStay: 'Votre séjour', fromTime: 'à partir de {time}', untilTime: 'jusqu’à {time}', chooseRate: 'Choisissez une chambre et un tarif pour continuer', stepDates: 'Dates', stepRoom: 'Chambre',
+    board_RO: 'Chambre seule', board_BB: 'Chambre et petit-déjeuner', board_HB: 'Demi-pension', board_AI: 'Tout compris'
   }
 } as const
 
-/** Counted nouns: `{night}` and `{guest}` agree with the `n` parameter. */
-const NOUNS: Record<keyof typeof MESSAGES, Record<'night' | 'guest', { one: string, other: string }>> = {
-  en: { night: { one: 'night', other: 'nights' }, guest: { one: 'guest', other: 'guests' } },
-  es: { night: { one: 'noche', other: 'noches' }, guest: { one: 'persona', other: 'personas' } },
-  de: { night: { one: 'Nacht', other: 'Nächte' }, guest: { one: 'Gast', other: 'Gäste' } },
-  fr: { night: { one: 'nuit', other: 'nuits' }, guest: { one: 'personne', other: 'personnes' } }
+type Noun = 'night' | 'guest' | 'adult' | 'child'
+
+/** Counted nouns: `{night}`, `{guest}`, `{adult}` and `{child}` agree with the `n` parameter. */
+const NOUNS: Record<keyof typeof MESSAGES, Record<Noun, { one: string, other: string }>> = {
+  en: { night: { one: 'night', other: 'nights' }, guest: { one: 'guest', other: 'guests' }, adult: { one: 'adult', other: 'adults' }, child: { one: 'child', other: 'children' } },
+  es: { night: { one: 'noche', other: 'noches' }, guest: { one: 'persona', other: 'personas' }, adult: { one: 'adulto', other: 'adultos' }, child: { one: 'niño', other: 'niños' } },
+  de: { night: { one: 'Nacht', other: 'Nächte' }, guest: { one: 'Gast', other: 'Gäste' }, adult: { one: 'Erwachsener', other: 'Erwachsene' }, child: { one: 'Kind', other: 'Kinder' } },
+  fr: { night: { one: 'nuit', other: 'nuits' }, guest: { one: 'personne', other: 'personnes' }, adult: { one: 'adulte', other: 'adultes' }, child: { one: 'enfant', other: 'enfants' } }
 }
 
 export type MessageKey = keyof typeof MESSAGES.en
@@ -58,6 +84,8 @@ export interface HotelMeta {
   t: (key: MessageKey, params?: Record<string, string | number>) => string
   money: (cents: number) => string
   date: (iso: string) => string
+  /** `Sun, 2 Aug`: compact date for the search bar and summary. */
+  shortDate: (iso: string) => string
 }
 
 export function createHotelMeta(locale = 'en-GB', currency = 'EUR'): HotelMeta {
@@ -66,18 +94,20 @@ export function createHotelMeta(locale = 'en-GB', currency = 'EUR'): HotelMeta {
   const messages = MESSAGES[lang]
   const plural = new Intl.PluralRules(lang)
   const noun = (name: string, n: unknown) => {
-    const forms = NOUNS[lang][name as 'night' | 'guest']
+    const forms = NOUNS[lang][name as Noun]
     return plural.select(Number(n)) === 'one' ? forms.one : forms.other
   }
   const moneyFormat = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 })
   const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const shortDateFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
   return {
     locale,
     currency,
     t: (key, params = {}) => messages[key].replace(/\{(\w+)\}/g, (_, k: string) =>
-      k === 'night' || k === 'guest' ? noun(k, params.n) : String(params[k] ?? `{${k}}`)),
+      Object.hasOwn(NOUNS[lang], k) ? noun(k, params.n) : String(params[k] ?? `{${k}}`)),
     money: cents => moneyFormat.format(cents / 100),
-    date: iso => dateFormat.format(new Date(`${iso}T00:00:00Z`))
+    date: iso => dateFormat.format(new Date(`${iso}T00:00:00Z`)),
+    shortDate: iso => shortDateFormat.format(new Date(`${iso}T00:00:00Z`))
   }
 }
 
@@ -86,6 +116,18 @@ export function useHotelMeta(): HotelMeta {
   const ctx = inject(A2uiSurfaceKey, undefined)
   const meta = ctx?.surface.dataModel.get('/meta') as { locale?: string, currency?: string } | undefined
   return createHotelMeta(meta?.locale, meta?.currency)
+}
+
+/** Nights between two ISO dates (0 when either is missing). */
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  if (!checkIn || !checkOut) return 0
+  return Math.max(0, Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000))
+}
+
+/** Board code → its label (`board_BB` → "Bed and breakfast"), or a humanized fallback. */
+export function boardLabel(t: HotelMeta['t'], board: string): string {
+  const key = `board_${board}` as MessageKey
+  return Object.hasOwn(MESSAGES.en, key) ? t(key) : humanize(board)
 }
 
 /** `half-board` → `Half board`: readable fallback for data ids. */

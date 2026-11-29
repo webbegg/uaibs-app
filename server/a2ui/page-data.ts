@@ -1,7 +1,7 @@
 // Builds a hotel page's data model from tool results only. This is the
 // "data injection" step: every fact a hotel-catalog component shows comes
 // from here, so the LLM never needs to (and is not allowed to) write one.
-import type { PageData, QuoteView, RoomView } from '../../shared/hotel/page-data'
+import type { ChoiceView, PageData, QuoteView, RateView, RoomView } from '../../shared/hotel/page-data'
 import { HOTELS, ROOMS } from '../mocks/network'
 import {
   findAssets,
@@ -26,9 +26,17 @@ function cheapestFlex(hotelId: string, roomId: string, stay: NonNullable<PageDat
   return flex.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
 }
 
-/** The RateSummary quote for one room: its cheapest flexible rate for the stay. */
-export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>): QuoteView {
-  const q = cheapestFlex(hotelId, roomId, stay)
+/**
+ * The RateSummary quote for one room: the rate the visitor chose, or its
+ * cheapest flexible rate. Throws when the chosen rate is not sold.
+ */
+export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>, choice: ChoiceView = {}): QuoteView {
+  let q = cheapestFlex(hotelId, roomId, stay)
+  if (choice.ratePlanId || choice.board) {
+    const chosen = quoteRates({ hotelId, roomId, ...stay }).find(r => r.ratePlanId === choice.ratePlanId && r.board === choice.board)
+    if (!chosen) throw new Error(`rate "${choice.ratePlanId}/${choice.board}" is not sold for room "${roomId}"`)
+    q = chosen
+  }
   return {
     roomId,
     roomName: ROOMS.find(r => r.id === roomId)!.name,
@@ -47,6 +55,20 @@ export function buildPageData(input: PageDataInput): PageData {
   if (!hotel) throw new Error(`unknown hotel "${input.hotelId}"`)
   const { stay } = input
   const assets = findAssets({ hotelId: hotel.id })
+  const roomFacts = (id: string) => {
+    const room = ROOMS.find(r => r.id === id)!
+    return { sizeM2: room.sizeM2, amenities: [...room.amenities] }
+  }
+  const ratesFor = (roomId: string, s: NonNullable<PageDataInput['stay']>): RateView[] =>
+    quoteRates({ hotelId: hotel.id, roomId, ...s }).map(q => ({
+      ratePlanId: q.ratePlanId,
+      ratePlanName: q.ratePlanName,
+      board: q.board,
+      nights: q.nights,
+      totalCents: q.totalCents,
+      freeCancellation: q.freeCancellation,
+      ...(q.freeCancellationHours === undefined ? {} : { freeCancellationHours: q.freeCancellationHours })
+    }))
   const photosFor = (tags: string[]) => {
     const tagged = assets.filter(a => a.tags.some(t => tags.includes(t)))
     return (tagged.length ? tagged : assets).slice(0, 3).map(a => ({ url: a.url, alt: a.alt }))
@@ -64,14 +86,17 @@ export function buildPageData(input: PageDataInput): PageData {
         maxOccupancy: r.maxOccupancy,
         adultsOnly: r.adultsOnly,
         tags: r.tags,
+        ...roomFacts(r.roomId),
         photos: photosFor(['room', ...r.tags]),
-        fromTotal: { amountCents: best.totalCents, nights: best.nights }
+        fromTotal: { amountCents: best.totalCents, nights: best.nights },
+        unitsLeft: r.unitsLeft,
+        rates: ratesFor(r.roomId, stay)
       }
     })
   } else {
     // No stay yet: show the rooms, unpriced (a price needs dates and a party).
     rooms = searchAvailability({ hotelId: hotel.id, checkIn: '2027-01-12', checkOut: '2027-01-13', adults: 1, children: [] })
-      .map(r => ({ id: r.roomId, name: r.name, maxOccupancy: r.maxOccupancy, adultsOnly: r.adultsOnly, tags: r.tags, photos: photosFor(['room', ...r.tags]) }))
+      .map(r => ({ id: r.roomId, name: r.name, maxOccupancy: r.maxOccupancy, adultsOnly: r.adultsOnly, tags: r.tags, ...roomFacts(r.roomId), photos: photosFor(['room', ...r.tags]) }))
   }
 
   const first = rooms[0]
@@ -80,7 +105,7 @@ export function buildPageData(input: PageDataInput): PageData {
 
   return {
     meta: { locale: input.locale, currency: 'EUR' },
-    hotel: { id: hotel.id, name: hotel.name, city: hotel.city },
+    hotel: { id: hotel.id, name: hotel.name, city: hotel.city, address: hotel.address, phone: hotel.phone, checkInTime: hotel.checkInTime, checkOutTime: hotel.checkOutTime },
     assets: Object.fromEntries(assets.map(a => [a.id, { url: a.url, alt: a.alt }])),
     booking: stay ? { ...stay, children: [...stay.children] } : { checkIn: '', checkOut: '', adults: 2, children: [] },
     // No discount: no tool applies one to a price yet, so showing it would
@@ -93,6 +118,7 @@ export function buildPageData(input: PageDataInput): PageData {
     reviews: listReviews({ hotelId: hotel.id }),
     weather: { city: hotel.city, date: weather.date, tempC: weather.tempC, condition: weather.condition },
     quote: stay && first ? quoteFor(hotel.id, first.id, stay) : undefined,
+    choice: {},
     personalization: { signals: [...input.signals] }
   }
 }

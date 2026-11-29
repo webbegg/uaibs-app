@@ -33,7 +33,12 @@ const bookingSchema = z.object({
 })
 
 const searchContext = z.object({ booking: bookingSchema })
-const selectRoomContext = z.object({ roomId: z.string().min(1).max(80), booking: bookingSchema })
+// A chosen rate names both its plan and its board; an empty choice means "the cheapest flexible rate".
+const choiceSchema = z.union([
+  z.object({ ratePlanId: z.string().min(1).max(40), board: z.string().min(1).max(8) }).strict(),
+  z.object({}).strict()
+])
+const selectRoomContext = z.object({ roomId: z.string().min(1).max(80), booking: bookingSchema, choice: choiceSchema.optional() })
 
 export interface ActionResult {
   /** Whether the server answered the action; if not, the client handles it. */
@@ -60,6 +65,17 @@ function tool<T>(run: () => T): T {
   }
 }
 
+/** A rate the hotel does not sell is the visitor's input error, not a server error. */
+function quoteOrReject<T>(run: () => T): T {
+  try {
+    return tool(run)
+  } catch (err) {
+    if (err instanceof ActionError) throw err
+    if (err instanceof Error && /is not sold/.test(err.message)) throw new ActionError(err.message)
+    throw err
+  }
+}
+
 export function handleAction(input: PersonalizationInput, body: unknown): ActionResult {
   const { action } = parse(actionMessageSchema, body, 'action message')
   const intent = inferIntent(input)
@@ -81,16 +97,17 @@ export function handleAction(input: PersonalizationInput, body: unknown): Action
           update('/rooms', data.rooms),
           update('/offers', data.offers),
           update('/quote', data.quote),
+          update('/choice', data.choice),
           update('/weather', data.weather)
         ]
       }
     }
     case 'selectRoom': {
-      const { roomId, booking } = parse(selectRoomContext, action.context, 'room selection')
+      const { roomId, booking, choice } = parse(selectRoomContext, action.context, 'room selection')
       // Only rooms the search offers for this stay get a price.
       const available = tool(() => searchAvailability({ hotelId: intent.hotelId, ...booking })).some(r => r.roomId === roomId)
       if (!available) throw new ActionError(`room "${roomId}" is not available for this stay`)
-      return { handled: true, messages: [update('/quote', tool(() => quoteFor(intent.hotelId, roomId, booking)))] }
+      return { handled: true, messages: [update('/quote', quoteOrReject(() => quoteFor(intent.hotelId, roomId, booking, choice)))] }
     }
     default:
       return { handled: false, messages: [] }

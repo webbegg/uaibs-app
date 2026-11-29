@@ -1,48 +1,61 @@
 <script setup lang="ts">
 import type { NodeAction } from '@a2ui/web_core'
+import { getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date'
 import type { BookingView } from '#shared/hotel/page-data'
 import type { A2uiComponentProps } from '../types'
-import { useHotelMeta } from './meta'
+import { nightsBetween, useHotelMeta } from './meta'
+import { datesInvalid, emptyBooking, MAX_ADULTS, MAX_CHILDREN, withAdults, withChildAge, withChildCount, withRange } from './booking-form'
 
+// The search bar: dates (range calendar), guests and Search, in one raised
+// bar. Edits write `/booking` through its two-way binding.
 const p = defineProps<A2uiComponentProps<{
   booking?: BookingView
   setBooking?: (value: BookingView) => void
   action?: NodeAction
 }>>()
 
-const { t } = useHotelMeta()
+const { t, shortDate } = useHotelMeta()
 const AGES = Array.from({ length: 18 }, (_, age) => ({ label: String(age), value: age }))
+const minDate = today(getLocalTimeZone())
 
-const booking = computed<BookingView>(() => p.props.booking ?? { checkIn: '', checkOut: '', adults: 2, children: [] })
+const booking = computed<BookingView>(() => p.props.booking ?? emptyBooking())
+const invalid = computed(() => datesInvalid(booking.value))
+const nights = computed(() => nightsBetween(booking.value.checkIn, booking.value.checkOut))
 
-function patch(change: Partial<BookingView>) {
-  p.props.setBooking?.({ ...booking.value, ...change })
+const datesLabel = computed(() => {
+  const { checkIn, checkOut } = booking.value
+  if (!checkIn) return t('anyDates')
+  if (!checkOut || invalid.value) return shortDate(checkIn)
+  return `${shortDate(checkIn)} – ${shortDate(checkOut)} · ${t('nights', { n: nights.value })}`
+})
+
+const guestsLabel = computed(() => {
+  const { adults, children } = booking.value
+  const parts = [t('adultCount', { n: adults })]
+  if (children.length) parts.push(t('childCount', { n: children.length }))
+  return parts.join(', ')
+})
+
+function toDate(iso: string): DateValue | undefined {
+  try {
+    return iso ? parseDate(iso) : undefined
+  } catch {
+    return undefined
+  }
 }
 
-function setCheckIn(checkIn: string) {
-  // A check-out on or before the new check-in is no longer valid.
-  const stale = booking.value.checkOut && checkIn && booking.value.checkOut <= checkIn
-  patch(stale ? { checkIn, checkOut: '' } : { checkIn })
-}
+const range = computed({
+  get: () => ({ start: toDate(booking.value.checkIn), end: invalid.value ? undefined : toDate(booking.value.checkOut) }),
+  set: (value: { start?: DateValue, end?: DateValue } | null) =>
+    write(withRange(booking.value, value?.start?.toString(), value?.end?.toString()))
+})
 
-// ISO dates compare as strings. Empty dates are allowed (search without dates).
-const datesInvalid = computed(() => Boolean(booking.value.checkIn && booking.value.checkOut && booking.value.checkOut <= booking.value.checkIn))
-
-function setChildCount(count: number | null | undefined) {
-  const n = Math.max(0, Math.min(6, Number(count ?? 0)))
-  const ages = booking.value.children.slice(0, n)
-  while (ages.length < n) ages.push(8)
-  patch({ children: ages })
-}
-
-function setChildAge(index: number, age: number) {
-  const ages = [...booking.value.children]
-  ages[index] = age
-  patch({ children: ages })
+function write(next: BookingView) {
+  p.props.setBooking?.(next)
 }
 
 function search() {
-  if (datesInvalid.value) return
+  if (invalid.value) return
   try {
     void Promise.resolve(p.props.action?.()).catch((err: unknown) => console.error('[a2ui] BookingWidget search failed', err))
   } catch (err) {
@@ -52,69 +65,114 @@ function search() {
 </script>
 
 <template>
-  <UCard v-bind="a11y">
-    <form
-      class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto] items-end"
-      @submit.prevent="search"
-    >
-      <UFormField :label="t('checkIn')">
-        <UInput
-          type="date"
-          class="w-full"
-          :model-value="booking.checkIn"
-          @update:model-value="v => setCheckIn(String(v ?? ''))"
-        />
-      </UFormField>
-      <UFormField :label="t('checkOut')">
-        <UInput
-          type="date"
-          class="w-full"
-          :min="booking.checkIn || undefined"
-          :model-value="booking.checkOut"
-          @update:model-value="v => patch({ checkOut: String(v ?? '') })"
-        />
-      </UFormField>
-      <UFormField :label="t('adults')">
-        <UInputNumber
-          :min="1"
-          :max="8"
-          class="w-28"
-          :model-value="booking.adults"
-          @update:model-value="v => patch({ adults: Number(v ?? 1) })"
-        />
-      </UFormField>
-      <UFormField :label="t('children')">
-        <UInputNumber
-          :min="0"
-          :max="6"
-          class="w-28"
-          :model-value="booking.children.length"
-          @update:model-value="setChildCount"
-        />
-      </UFormField>
-      <UButton
-        type="submit"
-        icon="i-lucide-search"
-        :label="t('search')"
-        :disabled="!p.props.action || datesInvalid"
-      />
-      <div
-        v-if="booking.children.length"
-        class="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-5"
+  <form
+    v-bind="a11y"
+    class="surface-raised grid grid-cols-1 items-stretch gap-1 p-1.5 sm:grid-cols-[1.4fr_1fr_auto]"
+    @submit.prevent="search"
+  >
+    <UPopover :content="{ align: 'start' }">
+      <button
+        type="button"
+        class="flex items-center gap-3 rounded-md px-3 py-2 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary"
+        :aria-label="`${t('selectDates')}: ${datesLabel}`"
       >
-        <UFormField
-          v-for="(age, i) in booking.children"
-          :key="i"
-          :label="t('childAge', { n: i + 1 })"
-        >
-          <USelect
-            :items="AGES"
-            class="w-24"
-            :model-value="age"
-            @update:model-value="v => setChildAge(i, Number(v))"
-          />
-        </UFormField>
-      </div>
-    </form>
-  </UCard>
+        <UIcon
+          name="i-lucide-calendar-days"
+          class="size-5 shrink-0 text-muted"
+        />
+        <span class="min-w-0">
+          <span class="eyebrow block">{{ t('selectDates') }}</span>
+          <span
+            class="block truncate font-medium"
+            :class="invalid && 'text-error'"
+            data-testid="dates"
+          >{{ datesLabel }}</span>
+        </span>
+      </button>
+      <template #content>
+        <UCalendar
+          v-model="range"
+          range
+          :number-of-months="2"
+          :min-value="minDate"
+          class="p-2"
+        />
+      </template>
+    </UPopover>
+
+    <UPopover :content="{ align: 'start' }">
+      <button
+        type="button"
+        class="flex items-center gap-3 rounded-md px-3 py-2 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary sm:border-s sm:border-default sm:rounded-s-none"
+        :aria-label="`${t('guests')}: ${guestsLabel}`"
+      >
+        <UIcon
+          name="i-lucide-users"
+          class="size-5 shrink-0 text-muted"
+        />
+        <span class="min-w-0">
+          <span class="eyebrow block">{{ t('guests') }}</span>
+          <span
+            class="block truncate font-medium"
+            data-testid="guests"
+          >{{ guestsLabel }}</span>
+        </span>
+      </button>
+      <template #content>
+        <div class="grid w-72 gap-4 p-4">
+          <UFormField
+            :label="t('adults')"
+            class="flex items-center justify-between"
+          >
+            <UInputNumber
+              :min="1"
+              :max="MAX_ADULTS"
+              class="w-28"
+              :model-value="booking.adults"
+              @update:model-value="v => write(withAdults(booking, v))"
+            />
+          </UFormField>
+          <UFormField
+            :label="t('children')"
+            class="flex items-center justify-between"
+          >
+            <UInputNumber
+              :min="0"
+              :max="MAX_CHILDREN"
+              class="w-28"
+              :model-value="booking.children.length"
+              @update:model-value="v => write(withChildCount(booking, v))"
+            />
+          </UFormField>
+          <div
+            v-if="booking.children.length"
+            class="grid grid-cols-3 gap-2"
+          >
+            <UFormField
+              v-for="(age, i) in booking.children"
+              :key="i"
+              :label="t('childAge', { n: i + 1 })"
+              :ui="{ label: 'text-xs' }"
+            >
+              <USelect
+                :items="AGES"
+                class="w-full"
+                :model-value="age"
+                @update:model-value="v => write(withChildAge(booking, i, v))"
+              />
+            </UFormField>
+          </div>
+        </div>
+      </template>
+    </UPopover>
+
+    <UButton
+      type="submit"
+      size="xl"
+      icon="i-lucide-search"
+      :label="t('search')"
+      class="justify-center px-6"
+      :disabled="!p.props.action || invalid"
+    />
+  </form>
 </template>

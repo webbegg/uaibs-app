@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 useHead({
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
@@ -11,46 +11,39 @@ useHead({
   }
 })
 
-const title = 'Nuxt Starter Template'
-const description = 'A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours.'
+const title = 'UAI Hotels · Book direct'
+const description = 'Book your stay directly with UAI Hotels.'
 
 useSeoMeta({
   title,
   description,
   ogTitle: title,
-  ogDescription: description,
-  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/starter-light.png',
-  twitterCard: 'summary_large_image'
+  ogDescription: description
 })
+
+const year = new Date().getFullYear()
 </script>
 
 <template>
   <UApp>
-    <UHeader>
+    <UHeader
+      :toggle="false"
+      class="bg-transparent border-none"
+      :ui="{ container: 'max-w-7xl' }"
+    >
       <template #left>
         <NuxtLink
           to="/"
-          class="focus-visible:outline-3 outline-primary/25 rounded-md p-1 -ms-1"
+          aria-label="UAI Hotels, home"
+          class="focus-visible:outline-3 outline-primary/25 rounded-md"
         >
-          <AppLogo class="w-auto h-6 shrink-0" />
+          <AppLogo />
         </NuxtLink>
-
-        <TemplateMenu />
       </template>
 
       <template #right>
         <PersonaSwitcher v-if="$config.public.personaSwitcher" />
-
         <UColorModeButton />
-
-        <UButton
-          to="https://github.com/nuxt-ui-templates/starter"
-          target="_blank"
-          icon="i-simple-icons-github"
-          aria-label="GitHub"
-          color="neutral"
-          variant="ghost"
-        />
       </template>
     </UHeader>
 
@@ -58,25 +51,11 @@ useSeoMeta({
       <NuxtPage />
     </UMain>
 
-    <USeparator icon="i-simple-icons-nuxtdotjs" />
-
-    <UFooter>
-      <template #left>
-        <p class="text-sm text-muted">
-          Built with Nuxt UI • © {{ new Date().getFullYear() }}
-        </p>
-      </template>
-
-      <template #right>
-        <UButton
-          to="https://github.com/nuxt-ui-templates/starter"
-          target="_blank"
-          icon="i-simple-icons-github"
-          aria-label="GitHub"
-          color="neutral"
-          variant="ghost"
-        />
-      </template>
-    </UFooter>
+    <footer class="mt-16 border-t border-default">
+      <UContainer class="flex max-w-7xl flex-wrap items-center justify-between gap-2 py-5 text-xs text-muted">
+        <p>© {{ year }} UAI Hotels</p>
+        <p>UAI Booking System</p>
+      </UContainer>
+    </footer>
   </UApp>
 </template>
