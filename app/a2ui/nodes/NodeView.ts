@@ -45,7 +45,16 @@ export const NodeView = defineComponent({
       }
       if (node.state !== 'resolved') return errorFallback(node.state)
       if (!isVueComponentImplementation(node.impl)) return errorFallback('unsupported-implementation')
-      return h(node.impl.component, { node, props: view.value, buildChild, a11y: a11yOf(view.value) })
+      // data-a2ui-* fall through to the implementation's root element: they
+      // identify rendered nodes for tests, debugging and agent tooling.
+      return h(node.impl.component, {
+        'node': node,
+        'props': view.value,
+        'buildChild': buildChild,
+        'a11y': a11yOf(view.value),
+        'data-a2ui-id': node.componentId,
+        'data-a2ui-type': node.type
+      })
     }
   }
 })
