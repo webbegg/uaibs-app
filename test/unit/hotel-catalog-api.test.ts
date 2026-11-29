@@ -14,7 +14,7 @@ describe('hotel catalog API', () => {
     expect(HOTEL_COMPONENT_APIS.map(a => a.name)).toEqual([
       'HotelHero', 'BookingWidget', 'OfferCard', 'RoomCard', 'ExperienceCard',
       'OfferGrid', 'RoomList', 'ExperienceGrid', 'ReviewHighlights', 'TrustBar',
-      'LocalInfo', 'PersonalizationNotice', 'RateSummary'
+      'LocalInfo', 'PersonalizationNotice', 'RateSummary', 'BookingLayout'
     ])
     for (const basic of ['Text', 'Column', 'Row', 'Button', 'Card']) {
       expect(hotelCatalogApi.components.has(basic)).toBe(true)

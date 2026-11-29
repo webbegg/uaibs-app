@@ -3,11 +3,12 @@ import type { ComponentNode } from '@a2ui/web_core'
 import type { A2uiComponentProps } from '../types'
 
 // Shared by OfferGrid, RoomList and ExperienceGrid: a titled grid of cards.
+// Room cards are wide (photo beside facts, rates below), one per row.
 const p = defineProps<A2uiComponentProps<{ title?: string, children?: ComponentNode[] }>>()
 
 const COLUMNS: Record<string, string> = {
   OfferGrid: 'sm:grid-cols-2 lg:grid-cols-3',
-  RoomList: 'md:grid-cols-2 lg:grid-cols-3',
+  RoomList: 'grid-cols-1 gap-5',
   ExperienceGrid: 'sm:grid-cols-2 lg:grid-cols-4'
 }
 </script>
@@ -19,7 +20,7 @@ const COLUMNS: Record<string, string> = {
   >
     <h2
       v-if="p.props.title"
-      class="text-2xl font-semibold"
+      class="text-xl font-semibold text-highlighted"
     >
       {{ p.props.title }}
     </h2>

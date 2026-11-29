@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPageData } from '../../server/a2ui/page-data'
 import { quoteRates } from '../../server/tools'
+import { ASSETS, ROOMS } from '../../server/mocks/network'
 
 const FAMILY = {
   hotelId: 'uai-mallorca-family',
@@ -21,13 +22,14 @@ describe('buildPageData', () => {
     expect(data.weather?.date).toBe('2027-08-02')
   })
 
-  it('lists only rooms that fit the party, priced from the cheapest flexible quote', () => {
+  it('lists only rooms that fit the party, "from" their lowest rate', () => {
     const data = buildPageData(FAMILY)
     expect(data.rooms.length).toBeGreaterThan(0)
     for (const room of data.rooms) {
       expect(room.maxOccupancy).toBeGreaterThanOrEqual(4)
-      const flex = quoteRates({ hotelId: FAMILY.hotelId, roomId: room.id, ...FAMILY.stay }).filter(q => q.ratePlanId === 'flex')
-      expect(room.fromTotal).toEqual({ amountCents: Math.min(...flex.map(q => q.totalCents)), nights: 7 })
+      const all = quoteRates({ hotelId: FAMILY.hotelId, roomId: room.id, ...FAMILY.stay })
+      // The card lists every rate, so "from" must be the lowest of them.
+      expect(room.fromTotal).toEqual({ amountCents: Math.min(...all.map(q => q.totalCents)), nights: 7 })
       expect(room.photos.every(p => p.url && p.alt)).toBe(true)
     }
   })
@@ -53,6 +55,20 @@ describe('buildPageData', () => {
     expect(data.choice).toEqual({})
   })
 
+  it('shows each room its own photos first', () => {
+    const data = buildPageData(FAMILY)
+    const firsts = data.rooms.map(r => r.photos[0]!.url)
+    expect(new Set(firsts).size).toBe(firsts.length)
+  })
+
+  it('uses licensed stock photos with credits, no placeholders', () => {
+    for (const asset of ASSETS) {
+      expect(asset.url).toMatch(/^https:\/\/images\.pexels\.com\/photos\/\d+\//)
+      expect(asset.credit).toMatch(/^Photo by .+ on Pexels \(https:\/\/www\.pexels\.com\/photo\/\d+\/\)$/)
+    }
+    for (const room of ROOMS) expect(ASSETS.some(a => a.tags.includes(room.id)), room.id).toBe(true)
+  })
+
   it('has no rates or free units without a stay', () => {
     const data = buildPageData({ ...FAMILY, stay: undefined })
     for (const room of data.rooms) {
@@ -62,12 +78,15 @@ describe('buildPageData', () => {
     }
   })
 
-  it('quotes the first room at the same price its card shows', () => {
+  it('quotes the first room at its cheapest flexible rate, one of the rates its card lists', () => {
     const data = buildPageData(FAMILY)
     expect(data.quote?.ratePlanId).toBe('flex')
     expect(data.quote?.freeCancellation).toBe(true)
     expect(data.quote?.roomName).toBe(data.rooms[0]!.name)
-    expect(data.quote?.totalCents).toBe(data.rooms[0]!.fromTotal!.amountCents)
+    // The quote names the stay it was priced for, so nothing shows it next to another one.
+    expect(data.quote?.stay).toEqual(FAMILY.stay)
+    const flex = data.rooms[0]!.rates!.filter(r => r.ratePlanId === 'flex')
+    expect(data.quote?.totalCents).toBe(Math.min(...flex.map(r => r.totalCents)))
   })
 
   it('does not pass offer discounts that no price applies', () => {

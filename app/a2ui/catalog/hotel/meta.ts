@@ -78,6 +78,8 @@ const NOUNS: Record<keyof typeof MESSAGES, Record<Noun, { one: string, other: st
 
 export type MessageKey = keyof typeof MESSAGES.en
 
+export const MESSAGE_KEYS = Object.keys(MESSAGES.en) as MessageKey[]
+
 export interface HotelMeta {
   locale: string
   currency: string

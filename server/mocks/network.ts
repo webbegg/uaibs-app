@@ -195,22 +195,40 @@ export const OFFERS: Offer[] = [
 
 // Placeholder images until real, licensed hotel photography is added.
 // They depict nothing real, so `aiGenerated: false` is honest for them too.
-function placeholder(text: string): string {
-  return `https://placehold.co/1600x900/webp?text=${encodeURIComponent(text)}`
+/**
+ * A stock photo from Pexels (free for commercial use under the Pexels
+ * license; credit kept as good practice). These are illustrative photos for
+ * the fictional demo hotels, not photos of the hotels: in production each
+ * hotel supplies its own photos.
+ */
+function pexels(id: number, photographer: string): Pick<Asset, 'url' | 'credit' | 'aiGenerated'> {
+  return {
+    url: `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1600`,
+    credit: `Photo by ${photographer} on Pexels (https://www.pexels.com/photo/${id}/)`,
+    aiGenerated: false
+  }
 }
 
 // Asset ids are snake_case: the model binds `/assets/<id>`, and A2UI Express
-// paths cannot contain hyphens.
+// paths cannot contain hyphens. Room photos are tagged with their room id.
 export const ASSETS: Asset[] = [
-  { id: 'mallorca_hero_pool', hotelId: 'uai-mallorca-family', url: placeholder('Family pool'), alt: 'Large family pool with shallow area and loungers', tags: ['hero', 'pool', 'family'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'mallorca_kids_club', hotelId: 'uai-mallorca-family', url: placeholder('Kids club'), alt: 'Kids club playroom with craft tables', tags: ['kids', 'family'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'mallorca_beach', hotelId: 'uai-mallorca-family', url: placeholder('Alcudia beach'), alt: 'Shallow sandy beach in front of the resort', tags: ['hero', 'beach'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'madrid_lobby', hotelId: 'uai-madrid-ifema', url: placeholder('Madrid lobby'), alt: 'Hotel lobby with a coworking area', tags: ['hero', 'business', 'coworking'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'madrid_executive_room', hotelId: 'uai-madrid-ifema', url: placeholder('Executive room'), alt: 'Executive room with a large desk', tags: ['room', 'business'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'costabrava_terrace', hotelId: 'uai-costabrava-spa', url: placeholder('Sea terrace'), alt: 'Private terrace overlooking the sea at sunset', tags: ['hero', 'romantic', 'couple'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'costabrava_spa', hotelId: 'uai-costabrava-spa', url: placeholder('Spa'), alt: 'Indoor spa pool with stone walls', tags: ['spa', 'couple'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'costabrava_restaurant', hotelId: 'uai-costabrava-spa', url: placeholder('Restaurant'), alt: 'Restaurant table set for a tasting menu', tags: ['gastronomy'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'sevilla_patio', hotelId: 'uai-sevilla-centro', url: placeholder('Sevilla patio'), alt: 'Andalusian patio with tiles and plants', tags: ['hero', 'culture'], aiGenerated: false, credit: 'placeholder' }
+  { id: 'mallorca_hero_pool', hotelId: 'uai-mallorca-family', ...pexels(24405882, 'Jack Atkinson'), alt: 'Resort pool with palm trees and loungers under a clear sky', tags: ['hero', 'pool', 'family'] },
+  { id: 'mallorca_beach', hotelId: 'uai-mallorca-family', ...pexels(33018801, 'Miquel Rosselló Calafell'), alt: 'Sandy beach with clear water and gentle waves', tags: ['hero', 'beach'] },
+  { id: 'mallorca_pool_garden', hotelId: 'uai-mallorca-family', ...pexels(14442396, 'LADY LUCK'), alt: 'Resort pool and spa terrace surrounded by greenery', tags: ['pool', 'family'] },
+  { id: 'mallorca_garden_double', hotelId: 'uai-mallorca-family', ...pexels(34769651, 'Moussa Idrissi'), alt: 'Room with two beds and a balcony', tags: ['room', 'mallorca-double-garden'] },
+  { id: 'mallorca_family_suite', hotelId: 'uai-mallorca-family', ...pexels(37510903, 'hugoteconecta'), alt: 'Bright bedroom with patio access and a sea view', tags: ['room', 'mallorca-family-suite'] },
+  { id: 'mallorca_swimup_room', hotelId: 'uai-mallorca-family', ...pexels(29702284, 'Ahmet ÇÖTÜR'), alt: 'Room with a balcony and a view of the coast', tags: ['room', 'mallorca-swimup-family'] },
+  { id: 'madrid_lobby', hotelId: 'uai-madrid-ifema', ...pexels(17109108, 'Matheus Bertelli'), alt: 'Hotel lobby with poufs, tables and plants', tags: ['hero', 'business', 'coworking'] },
+  { id: 'madrid_standard_king', hotelId: 'uai-madrid-ifema', ...pexels(4887696, 'Neron Photos'), alt: 'Room with a white bed and a brick wall', tags: ['room', 'madrid-standard'] },
+  { id: 'madrid_executive_room', hotelId: 'uai-madrid-ifema', ...pexels(37526148, 'phát hồ'), alt: 'Room with a king-size bed and a seating area', tags: ['room', 'business', 'madrid-executive'] },
+  { id: 'costabrava_terrace', hotelId: 'uai-costabrava-spa', ...pexels(19045886, 'Luca Luperto'), alt: 'Balcony overlooking a beach and a calm blue sea', tags: ['hero', 'romantic', 'couple'] },
+  { id: 'costabrava_sea_view', hotelId: 'uai-costabrava-spa', ...pexels(27195986, 'Ahmet ÇÖTÜR'), alt: 'Bedroom with a large bed and a balcony overlooking the sea', tags: ['room', 'costabrava-sea-view'] },
+  { id: 'costabrava_spa_suite', hotelId: 'uai-costabrava-spa', ...pexels(19799232, 'Andrew Neel'), alt: 'Bedroom opening onto a terrace with a sea view at sunset', tags: ['room', 'costabrava-spa-suite'] },
+  { id: 'costabrava_spa', hotelId: 'uai-costabrava-spa', ...pexels(6667423, 'Pavel Danilyuk'), alt: 'Indoor spa pool with stone walls', tags: ['spa', 'couple'] },
+  { id: 'costabrava_restaurant', hotelId: 'uai-costabrava-spa', ...pexels(265884, 'Pixabay'), alt: 'Dining room with tables set for dinner', tags: ['gastronomy'] },
+  { id: 'sevilla_patio', hotelId: 'uai-sevilla-centro', ...pexels(22695684, 'Javier Balseiro'), alt: 'Andalusian patio with traditional tiles', tags: ['hero', 'culture'] },
+  { id: 'sevilla_patio_double', hotelId: 'uai-sevilla-centro', ...pexels(11724579, 'Nikolina'), alt: 'Room with a wooden bed and a painting above it', tags: ['room', 'sevilla-patio'] },
+  { id: 'sevilla_junior_suite', hotelId: 'uai-sevilla-centro', ...pexels(37855580, 'Cihad YILDIZ'), alt: 'Room with a bedside lamp and warm decor', tags: ['room', 'sevilla-junior-suite'] }
 ]
 
 // Mock guest reviews. In production these are real reviews from a review

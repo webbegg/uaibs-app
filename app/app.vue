@@ -28,7 +28,7 @@ const year = new Date().getFullYear()
   <UApp>
     <UHeader
       :toggle="false"
-      class="bg-transparent border-none"
+      class="border-none bg-(--app-body)/80 backdrop-blur"
       :ui="{ container: 'max-w-7xl' }"
     >
       <template #left>
@@ -43,7 +43,6 @@ const year = new Date().getFullYear()
 
       <template #right>
         <PersonaSwitcher v-if="$config.public.personaSwitcher" />
-        <UColorModeButton />
       </template>
     </UHeader>
 

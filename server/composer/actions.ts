@@ -5,7 +5,7 @@
 import { z } from 'zod'
 import type { PersonalizationInput } from '../../shared/profile/schema'
 import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
-import { buildPageData, quoteFor } from '../a2ui/page-data'
+import { buildPageData, quoteFor, RateNotSoldError } from '../a2ui/page-data'
 import { inferIntent, reasonText } from '../personalization/intent'
 import { searchAvailability, ToolError } from '../tools'
 
@@ -70,8 +70,7 @@ function quoteOrReject<T>(run: () => T): T {
   try {
     return tool(run)
   } catch (err) {
-    if (err instanceof ActionError) throw err
-    if (err instanceof Error && /is not sold/.test(err.message)) throw new ActionError(err.message)
+    if (err instanceof RateNotSoldError) throw new ActionError(err.message)
     throw err
   }
 }

@@ -61,12 +61,13 @@ const COMPONENTS: Record<string, Record<string, Kind>> = {
   PersonalizationNotice: { signals: 'binding', optOut: 'action' },
   HotelHero: { headline: 'copy', subhead: 'copy', hotel: 'binding', asset: 'binding', mood: 'choice', cta: 'ref' },
   BookingWidget: { booking: 'binding', action: 'action' },
-  RateSummary: { quote: 'binding', action: 'action' },
+  RateSummary: { quote: 'binding', hotel: 'binding', booking: 'binding', action: 'action' },
+  BookingLayout: { main: 'refs', aside: 'refs' },
   OfferGrid: { title: 'copy', children: 'template' },
   RoomList: { title: 'copy', children: 'template' },
   ExperienceGrid: { title: 'copy', children: 'template' },
   OfferCard: { offer: 'binding', pitch: 'copy', action: 'action' },
-  RoomCard: { room: 'binding', pitch: 'copy', action: 'action' },
+  RoomCard: { room: 'binding', pitch: 'copy', choice: 'binding', action: 'action' },
   ExperienceCard: { experience: 'binding', pitch: 'copy' },
   ReviewHighlights: { title: 'copy', reviews: 'binding' },
   LocalInfo: { title: 'copy', weather: 'binding', note: 'copy' },
@@ -85,11 +86,14 @@ const BINDINGS: Record<string, (path: string) => boolean> = {
   'HotelHero.asset': p => /^\/assets\/[a-z0-9_]+$/.test(p),
   'BookingWidget.booking': p => p === '/booking',
   'RateSummary.quote': p => p === '/quote',
+  'RateSummary.hotel': p => p === '/hotel',
+  'RateSummary.booking': p => p === '/booking',
   'ReviewHighlights.reviews': p => p === '/reviews',
   'LocalInfo.weather': p => p === '/weather',
   'TrustBar.freeCancellation': p => p === '/quote/freeCancellation',
   'OfferCard.offer': p => p === '',
   'RoomCard.room': p => p === '',
+  'RoomCard.choice': p => p === '/choice',
   'ExperienceCard.experience': p => p === ''
 }
 
@@ -109,7 +113,7 @@ const EVENTS: Record<string, { name: string, context: Record<string, ContextRule
   'BookingWidget.action': { name: 'searchAvailability', context: { booking: { binding: '/booking' } } },
   'RateSummary.action': { name: 'startBooking', context: { quote: { binding: '/quote' } } },
   'OfferCard.action': { name: 'viewOffer', context: { offerId: { binding: 'id' } } },
-  'RoomCard.action': { name: 'selectRoom', context: { roomId: { binding: 'id' }, booking: { binding: '/booking' } } },
+  'RoomCard.action': { name: 'selectRoom', context: { roomId: { binding: 'id' }, booking: { binding: '/booking' }, choice: { binding: '/choice' } } },
   'PersonalizationNotice.optOut': { name: 'optOutPersonalization', context: {} },
   'Button.action': { name: 'scrollTo', context: { section: { literal: /^[a-z][a-z_]*$/ } } }
 }
@@ -328,6 +332,11 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
           checkAction(value, EVENTS[key], message => add('action', `${where}.${prop}: ${message}`, c.id))
           break
       }
+    }
+    // A room card's Book buttons need /choice to say which rate was clicked;
+    // without it the card would show rates nobody can book.
+    if (c.component === 'RoomCard' && c.action !== undefined && c.choice === undefined) {
+      add('prop', `${where}: a RoomCard with an action needs "choice" bound to /choice`, c.id)
     }
   }
   return violations

@@ -90,6 +90,8 @@ export interface QuoteView {
   totalCents: number
   freeCancellation: boolean
   freeCancellationHours?: number
+  /** The stay this quote was priced for (the search bar may since have changed). */
+  stay: BookingView
 }
 
 export interface BookingView {

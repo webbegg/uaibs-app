@@ -57,17 +57,44 @@ describe('hotel components', () => {
     w.unmount()
   })
 
-  it('clickable room and offer cards work from the keyboard', async () => {
+  it('clickable offer cards work from the keyboard', async () => {
     const { w, actions } = await render('family-de')
-    const room = w.find('[data-a2ui-type="RoomCard"]')
-    expect(room.attributes('role')).toBe('button')
-    expect(room.attributes('tabindex')).toBe('0')
-    await room.trigger('keydown', { key: 'Enter' })
     const offer = w.find('[data-a2ui-type="OfferCard"]')
     expect(offer.attributes('role')).toBe('button')
     await offer.trigger('keydown', { key: ' ' })
     await flushPromises()
-    expect(actions.map(a => a.name)).toEqual(['selectRoom', 'viewOffer'])
+    expect(actions.map(a => a.name)).toEqual(['viewOffer'])
+    w.unmount()
+  })
+
+  it('room card lists its rates by board, lowest first, and books the rate clicked', async () => {
+    const { w, actions, surface } = await render('family-de')
+    const card = w.find('[data-a2ui-type="RoomCard"]')
+    // The card holds buttons, so it is not a button itself.
+    expect(card.attributes('role')).toBeUndefined()
+    const room = (surface.dataModel.get('/rooms') as PageData['rooms'])[0]!
+    const groups = card.findAll('[data-testid="board"]')
+    expect(groups.map(g => g.attributes('data-board'))).toHaveLength(new Set(room.rates!.map(r => r.board)).size)
+    expect(groups[0]!.text()).toContain('Niedrigster Tarif')
+    expect(groups.slice(1).every(g => !g.text().includes('Niedrigster Tarif'))).toBe(true)
+    expect(card.text()).toContain(createHotelMeta('de-DE').money(room.fromTotal!.amountCents))
+
+    const rate = groups[1]!.findAll('[data-testid="rate"]')[0]!
+    await rate.find('button').trigger('click')
+    await flushPromises()
+    expect(actions).toHaveLength(1)
+    expect(actions[0]).toMatchObject({
+      name: 'selectRoom',
+      context: { roomId: room.id, choice: { ratePlanId: rate.attributes('data-plan'), board: groups[1]!.attributes('data-board') } }
+    })
+    w.unmount()
+  })
+
+  it('room card without a stay asks for dates instead of showing rates', async () => {
+    const { w } = await render('couple-fr')
+    const card = w.find('[data-a2ui-type="RoomCard"]')
+    expect(card.findAll('[data-testid="rate"]')).toHaveLength(0)
+    expect(card.text()).toContain('Choisissez vos dates pour voir les tarifs.')
     w.unmount()
   })
 
@@ -77,8 +104,8 @@ describe('hotel components', () => {
     w.unmount()
   })
 
-  it('search bar writes the guest count back to the data model', async () => {
-    const { w, surface } = await render('family-de', undefined, { attachTo: document.body })
+  it('search bar keeps edits as a draft and writes them to the data model on Search', async () => {
+    const { w, surface, actions } = await render('family-de', undefined, { attachTo: document.body })
     await w.find('[data-a2ui-type="BookingWidget"] [aria-label^="Gäste"]').trigger('click')
     await flushPromises()
     // The popover content is teleported to the body.
@@ -87,6 +114,13 @@ describe('hotel components', () => {
     adults.dispatchEvent(new Event('input'))
     adults.dispatchEvent(new Event('blur'))
     await flushPromises()
+    // Not searched yet: the page data still describes the searched stay.
+    expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(2)
+    expect(w.find('[data-testid="guests"]').text()).toBe('3 Erwachsene, 2 Kinder')
+    await w.find('[data-a2ui-type="BookingWidget"]').trigger('submit')
+    await flushPromises()
+    expect(actions.map(a => a.name)).toEqual(['searchAvailability'])
+    expect((actions[0]!.context as { booking: PageData['booking'] }).booking.adults).toBe(3)
     expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(3)
     w.unmount()
   })
@@ -108,6 +142,51 @@ describe('hotel components', () => {
     })
     expect(reversed.w.find('[data-a2ui-type="BookingWidget"] button[type="submit"]').attributes('disabled')).toBeDefined()
     reversed.w.unmount()
+  })
+
+  it('lays the page out with the search under the hero and a side panel', async () => {
+    const { w } = await render('business-madrid')
+    const root = w.find('[data-a2ui-id="root"]')
+    const top = root.element.children
+    expect([...top].map(e => (e as HTMLElement).dataset.a2uiType)).toEqual(['PersonalizationNotice', 'HotelHero', 'BookingWidget', 'BookingLayout'])
+    const aside = w.find('[data-a2ui-type="BookingLayout"] aside')
+    expect(aside.findAll('[data-a2ui-type]').map(e => e.attributes('data-a2ui-type'))).toEqual(['RateSummary', 'LocalInfo', 'TrustBar'])
+    expect(w.find('[data-a2ui-type="BookingLayout"] [data-slot="main"] [data-a2ui-type="RoomList"]').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('reservation summary shows the stay, the hotel times and the chosen rate', async () => {
+    const { w, surface } = await render('business-madrid')
+    const data = surface.dataModel.get('/') as PageData
+    const text = w.find('[data-a2ui-type="RateSummary"]').text()
+    expect(text).toContain(data.hotel.checkInTime)
+    expect(text).toContain(data.hotel.checkOutTime)
+    expect(text).toContain(data.hotel.phone)
+    expect(text).toContain(data.quote!.roomName)
+    expect(text).toContain(createHotelMeta('es-ES').money(data.quote!.totalCents))
+    w.unmount()
+  })
+
+  it('reservation summary shows the stay the quote was priced for, not later edits', async () => {
+    const { w, surface } = await render('business-madrid')
+    const before = w.find('[data-a2ui-type="RateSummary"]').text()
+    const booking = surface.dataModel.get('/booking') as PageData['booking']
+    surface.dataModel.set('/booking', { ...booking, adults: 4, checkOut: '2027-08-12' })
+    await flushPromises()
+    const after = w.find('[data-a2ui-type="RateSummary"]').text()
+    expect(after).toBe(before)
+    expect(after).not.toContain('4 adultos')
+    w.unmount()
+  })
+
+  it('reservation summary without a quote asks for a room and rate', async () => {
+    const { w } = await render('business-madrid', (data) => {
+      data.quote = undefined
+    })
+    const summary = w.find('[data-a2ui-type="RateSummary"]')
+    expect(summary.text()).toContain('Elige habitación y tarifa para continuar')
+    expect(summary.find('button').exists()).toBe(false)
+    w.unmount()
   })
 
   it('rate summary says free cancellation even when the hours are unknown', async () => {

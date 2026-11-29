@@ -73,7 +73,8 @@ export const RoomCardApi = {
   schema: z.object({
     room: bound('The room: inside a RoomList template bind to the item itself (`$`).'),
     pitch: copy(140, 'Why this room suits the visitor, in their language. No prices or numbers.').optional(),
-    action: action('Optional, e.g. event `selectRoom` with the room id in its context.').optional()
+    choice: bound('The rate the visitor picks on the card (two-way): bind to `/choice`.').optional(),
+    action: action('Event `selectRoom`, fired by the Book button of each rate, with context `{ "roomId": { "path": "id" }, "booking": { "path": "/booking" }, "choice": { "path": "/choice" } }`.').optional()
   }).strict()
 } satisfies ComponentApi
 
@@ -143,10 +144,20 @@ export const PersonalizationNoticeApi = {
   }).strict()
 } satisfies ComponentApi
 
+export const BookingLayoutApi = {
+  name: 'BookingLayout',
+  schema: z.object({
+    main: children('The main column: RoomList, OfferGrid, ExperienceGrid and ReviewHighlights, in the order you choose.'),
+    aside: children('The side panel, sticky on wide screens: RateSummary (when a quote exists), LocalInfo, TrustBar.')
+  }).strict()
+} satisfies ComponentApi
+
 export const RateSummaryApi = {
   name: 'RateSummary',
   schema: z.object({
     quote: bound('The quote to show, all taxes included: bind to `/quote`.'),
+    hotel: bound('Hotel facts (check-in/out times, address, phone): bind to `/hotel`.').optional(),
+    booking: bound('The stay (dates and guests): bind to `/booking`.').optional(),
     action: action('Event `startBooking` with the quote in its context. Needs a user click.').optional()
   }).strict()
 } satisfies ComponentApi
@@ -164,7 +175,8 @@ export const HOTEL_COMPONENT_APIS = [
   TrustBarApi,
   LocalInfoApi,
   PersonalizationNoticeApi,
-  RateSummaryApi
+  RateSummaryApi,
+  BookingLayoutApi
 ] as const
 
 /** Names of the basic components the hotel catalog also offers. */

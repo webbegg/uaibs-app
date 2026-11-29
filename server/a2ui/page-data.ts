@@ -26,15 +26,19 @@ function cheapestFlex(hotelId: string, roomId: string, stay: NonNullable<PageDat
   return flex.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
 }
 
+/** The visitor asked for a rate the hotel does not sell for this room and stay. */
+export class RateNotSoldError extends Error {}
+
 /**
  * The RateSummary quote for one room: the rate the visitor chose, or its
- * cheapest flexible rate. Throws when the chosen rate is not sold.
+ * cheapest flexible rate. Throws RateNotSoldError when the chosen rate is
+ * not sold.
  */
 export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>, choice: ChoiceView = {}): QuoteView {
   let q = cheapestFlex(hotelId, roomId, stay)
   if (choice.ratePlanId || choice.board) {
     const chosen = quoteRates({ hotelId, roomId, ...stay }).find(r => r.ratePlanId === choice.ratePlanId && r.board === choice.board)
-    if (!chosen) throw new Error(`rate "${choice.ratePlanId}/${choice.board}" is not sold for room "${roomId}"`)
+    if (!chosen) throw new RateNotSoldError(`the chosen rate is not sold for room "${roomId}"`)
     q = chosen
   }
   return {
@@ -46,7 +50,8 @@ export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<Page
     nights: q.nights,
     totalCents: q.totalCents,
     freeCancellation: q.freeCancellation,
-    freeCancellationHours: q.freeCancellationHours
+    freeCancellationHours: q.freeCancellationHours,
+    stay: { checkIn: stay.checkIn, checkOut: stay.checkOut, adults: stay.adults, children: [...stay.children] }
   }
 }
 
@@ -69,17 +74,20 @@ export function buildPageData(input: PageDataInput): PageData {
       freeCancellation: q.freeCancellation,
       ...(q.freeCancellationHours === undefined ? {} : { freeCancellationHours: q.freeCancellationHours })
     }))
-  const photosFor = (tags: string[]) => {
-    const tagged = assets.filter(a => a.tags.some(t => tags.includes(t)))
-    return (tagged.length ? tagged : assets).slice(0, 3).map(a => ({ url: a.url, alt: a.alt }))
+  // A room shows its own photos first, then the hotel's (hero first).
+  const photosFor = (roomId: string) => {
+    const own = assets.filter(a => a.tags.includes(roomId))
+    const hotelShots = assets.filter(a => !a.tags.includes('room')).sort((a, b) => Number(b.tags.includes('hero')) - Number(a.tags.includes('hero')))
+    return [...own, ...hotelShots].slice(0, 3).map(a => ({ url: a.url, alt: a.alt }))
   }
 
   let rooms: RoomView[]
   if (stay) {
     rooms = searchAvailability({ hotelId: hotel.id, ...stay }).map((r) => {
-      // "From" is the cheapest refundable price, the same one RateSummary
-      // quotes, so one room never shows two different totals.
-      const best = cheapestFlex(hotel.id, r.roomId, stay)
+      // The card lists every rate, so "from" is the lowest of them. The
+      // default quote (cheapest flexible) is one of the listed rates.
+      const rates = ratesFor(r.roomId, stay)
+      const best = rates.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
       return {
         id: r.roomId,
         name: r.name,
@@ -87,16 +95,16 @@ export function buildPageData(input: PageDataInput): PageData {
         adultsOnly: r.adultsOnly,
         tags: r.tags,
         ...roomFacts(r.roomId),
-        photos: photosFor(['room', ...r.tags]),
+        photos: photosFor(r.roomId),
         fromTotal: { amountCents: best.totalCents, nights: best.nights },
         unitsLeft: r.unitsLeft,
-        rates: ratesFor(r.roomId, stay)
+        rates
       }
     })
   } else {
     // No stay yet: show the rooms, unpriced (a price needs dates and a party).
     rooms = searchAvailability({ hotelId: hotel.id, checkIn: '2027-01-12', checkOut: '2027-01-13', adults: 1, children: [] })
-      .map(r => ({ id: r.roomId, name: r.name, maxOccupancy: r.maxOccupancy, adultsOnly: r.adultsOnly, tags: r.tags, ...roomFacts(r.roomId), photos: photosFor(['room', ...r.tags]) }))
+      .map(r => ({ id: r.roomId, name: r.name, maxOccupancy: r.maxOccupancy, adultsOnly: r.adultsOnly, tags: r.tags, ...roomFacts(r.roomId), photos: photosFor(r.roomId) }))
   }
 
   const first = rooms[0]

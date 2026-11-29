@@ -66,6 +66,18 @@ describe('checkPage', () => {
       expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['binding-path', 'hero'], ['binding-path', 'booking']])
     })
 
+    it('needs the room card choice when its rates can be booked', () => {
+      const { messages, data, component } = modelOutput()
+      delete component('room_card').choice
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['prop', 'room_card']])
+    })
+
+    it('binds the room card choice only to /choice', () => {
+      const { messages, data, component } = modelOutput()
+      component('room_card').choice = { '@path': '/booking' }
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['binding-path', 'room_card']])
+    })
+
     it('rejects text bound to data', () => {
       const { messages, data, component } = modelOutput()
       component('hero_cta_label').text = { '@path': '/rooms/0/name' }
@@ -114,7 +126,8 @@ describe('checkPage', () => {
       const { messages, data, component } = modelOutput()
       component('hero_cta').action = { event: { name: 'startBooking', context: { quote: { '@path': '/quote' } } } }
       component('booking').action = { event: { name: 'searchAvailability' } }
-      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['action', 'booking'], ['action', 'hero_cta']])
+      component('room_card').action = { event: { name: 'selectRoom', context: { roomId: { '@path': 'id' }, booking: { '@path': '/booking' } } } }
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['action', 'booking'], ['action', 'room_card'], ['action', 'hero_cta']])
     })
   })
 

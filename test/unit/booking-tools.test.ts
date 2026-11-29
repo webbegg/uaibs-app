@@ -134,10 +134,10 @@ describe('listOffers', () => {
 
 describe('findAssets / listExperiences / getWeather', () => {
   it('finds assets by tag, each with alt text and a real-photo source flag', () => {
-    const assets = findAssets({ hotelId: 'uai-mallorca-family', tags: ['kids'] })
-    expect(assets.length).toBeGreaterThan(0)
+    const assets = findAssets({ hotelId: 'uai-mallorca-family', tags: ['pool'] })
+    expect(assets.length).toBeGreaterThan(1)
     for (const a of assets) {
-      expect(a.tags).toContain('kids')
+      expect(a.tags).toContain('pool')
       expect(a.alt.length).toBeGreaterThan(0)
       expect(a.aiGenerated).toBe(false)
     }

@@ -12,6 +12,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   ui: {
+    // Light only: no colour-mode module, so no `dark` class is ever set.
+    colorMode: false,
     eslint: {
       rules: {
         'no-unknown-classes': 'error',

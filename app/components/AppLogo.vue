@@ -10,6 +10,6 @@
         d="M4 20V9l8-5 8 5v11h-5v-6H9v6z"
       />
     </svg>
-    <span class="text-sm font-semibold tracking-tight text-highlighted dark:text-inverted">UAI Hotels</span>
+    <span class="text-sm font-semibold tracking-tight text-highlighted">UAI Hotels</span>
   </span>
 </template>
