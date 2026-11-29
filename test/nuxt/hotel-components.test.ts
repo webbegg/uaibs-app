@@ -57,17 +57,44 @@ describe('hotel components', () => {
     w.unmount()
   })
 
-  it('clickable room and offer cards work from the keyboard', async () => {
+  it('clickable offer cards work from the keyboard', async () => {
     const { w, actions } = await render('family-de')
-    const room = w.find('[data-a2ui-type="RoomCard"]')
-    expect(room.attributes('role')).toBe('button')
-    expect(room.attributes('tabindex')).toBe('0')
-    await room.trigger('keydown', { key: 'Enter' })
     const offer = w.find('[data-a2ui-type="OfferCard"]')
     expect(offer.attributes('role')).toBe('button')
     await offer.trigger('keydown', { key: ' ' })
     await flushPromises()
-    expect(actions.map(a => a.name)).toEqual(['selectRoom', 'viewOffer'])
+    expect(actions.map(a => a.name)).toEqual(['viewOffer'])
+    w.unmount()
+  })
+
+  it('room card lists its rates by board, lowest first, and books the rate clicked', async () => {
+    const { w, actions, surface } = await render('family-de')
+    const card = w.find('[data-a2ui-type="RoomCard"]')
+    // The card holds buttons, so it is not a button itself.
+    expect(card.attributes('role')).toBeUndefined()
+    const room = (surface.dataModel.get('/rooms') as PageData['rooms'])[0]!
+    const groups = card.findAll('[data-testid="board"]')
+    expect(groups.map(g => g.attributes('data-board'))).toHaveLength(new Set(room.rates!.map(r => r.board)).size)
+    expect(groups[0]!.text()).toContain('Niedrigster Tarif')
+    expect(groups.slice(1).every(g => !g.text().includes('Niedrigster Tarif'))).toBe(true)
+    expect(card.text()).toContain(createHotelMeta('de-DE').money(room.fromTotal!.amountCents))
+
+    const rate = groups[1]!.findAll('[data-testid="rate"]')[0]!
+    await rate.find('button').trigger('click')
+    await flushPromises()
+    expect(actions).toHaveLength(1)
+    expect(actions[0]).toMatchObject({
+      name: 'selectRoom',
+      context: { roomId: room.id, choice: { ratePlanId: rate.attributes('data-plan'), board: groups[1]!.attributes('data-board') } }
+    })
+    w.unmount()
+  })
+
+  it('room card without a stay asks for dates instead of showing rates', async () => {
+    const { w } = await render('couple-fr')
+    const card = w.find('[data-a2ui-type="RoomCard"]')
+    expect(card.findAll('[data-testid="rate"]')).toHaveLength(0)
+    expect(card.text()).toContain('Choisissez vos dates pour voir les tarifs.')
     w.unmount()
   })
 

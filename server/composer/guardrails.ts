@@ -66,7 +66,7 @@ const COMPONENTS: Record<string, Record<string, Kind>> = {
   RoomList: { title: 'copy', children: 'template' },
   ExperienceGrid: { title: 'copy', children: 'template' },
   OfferCard: { offer: 'binding', pitch: 'copy', action: 'action' },
-  RoomCard: { room: 'binding', pitch: 'copy', action: 'action' },
+  RoomCard: { room: 'binding', pitch: 'copy', choice: 'binding', action: 'action' },
   ExperienceCard: { experience: 'binding', pitch: 'copy' },
   ReviewHighlights: { title: 'copy', reviews: 'binding' },
   LocalInfo: { title: 'copy', weather: 'binding', note: 'copy' },
@@ -90,6 +90,7 @@ const BINDINGS: Record<string, (path: string) => boolean> = {
   'TrustBar.freeCancellation': p => p === '/quote/freeCancellation',
   'OfferCard.offer': p => p === '',
   'RoomCard.room': p => p === '',
+  'RoomCard.choice': p => p === '/choice',
   'ExperienceCard.experience': p => p === ''
 }
 
@@ -109,7 +110,7 @@ const EVENTS: Record<string, { name: string, context: Record<string, ContextRule
   'BookingWidget.action': { name: 'searchAvailability', context: { booking: { binding: '/booking' } } },
   'RateSummary.action': { name: 'startBooking', context: { quote: { binding: '/quote' } } },
   'OfferCard.action': { name: 'viewOffer', context: { offerId: { binding: 'id' } } },
-  'RoomCard.action': { name: 'selectRoom', context: { roomId: { binding: 'id' }, booking: { binding: '/booking' } } },
+  'RoomCard.action': { name: 'selectRoom', context: { roomId: { binding: 'id' }, booking: { binding: '/booking' }, choice: { binding: '/choice' } } },
   'PersonalizationNotice.optOut': { name: 'optOutPersonalization', context: {} },
   'Button.action': { name: 'scrollTo', context: { section: { literal: /^[a-z][a-z_]*$/ } } }
 }

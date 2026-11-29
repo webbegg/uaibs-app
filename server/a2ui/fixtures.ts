@@ -69,7 +69,7 @@ export function pageFromData(data: PageData, copy: PageCopy): { messages: unknow
     { id: 'offers', component: 'OfferGrid', ...(copy.titles.offers ? { title: copy.titles.offers } : {}), children: { componentId: 'offer_card', path: '/offers' } },
     { id: 'offer_card', component: 'OfferCard', offer: at(''), ...(copy.offerPitch ? { pitch: copy.offerPitch } : {}), action: event('viewOffer', { offerId: at('id') }) },
     { id: 'rooms', component: 'RoomList', ...(copy.titles.rooms ? { title: copy.titles.rooms } : {}), children: { componentId: 'room_card', path: '/rooms' } },
-    { id: 'room_card', component: 'RoomCard', room: at(''), ...(copy.roomPitch ? { pitch: copy.roomPitch } : {}), action: event('selectRoom', { roomId: at('id'), booking: at('/booking') }) },
+    { id: 'room_card', component: 'RoomCard', room: at(''), ...(copy.roomPitch ? { pitch: copy.roomPitch } : {}), choice: at('/choice'), action: event('selectRoom', { roomId: at('id'), booking: at('/booking'), choice: at('/choice') }) },
     { id: 'experiences', component: 'ExperienceGrid', ...(copy.titles.experiences ? { title: copy.titles.experiences } : {}), children: { componentId: 'experience_card', path: '/experiences' } },
     { id: 'experience_card', component: 'ExperienceCard', experience: at(''), ...(copy.experiencePitch ? { pitch: copy.experiencePitch } : {}) },
     { id: 'local', component: 'LocalInfo', weather: at('/weather'), ...(copy.localNote ? { note: copy.localNote } : {}) },

@@ -73,7 +73,8 @@ export const RoomCardApi = {
   schema: z.object({
     room: bound('The room: inside a RoomList template bind to the item itself (`$`).'),
     pitch: copy(140, 'Why this room suits the visitor, in their language. No prices or numbers.').optional(),
-    action: action('Optional, e.g. event `selectRoom` with the room id in its context.').optional()
+    choice: bound('The rate the visitor picks on the card (two-way): bind to `/choice`.').optional(),
+    action: action('Event `selectRoom`, fired by the Book button of each rate, with context `{ "roomId": { "path": "id" }, "booking": { "path": "/booking" }, "choice": { "path": "/choice" } }`.').optional()
   }).strict()
 } satisfies ComponentApi
 

@@ -74,7 +74,7 @@ Answer with one short sentence, then one <a2ui> block that creates the surface "
    - booking = BookingWidget($/booking, Event("searchAvailability", {booking: $/booking}))
    - quote = RateSummary($/quote, Event("startBooking", {quote: $/quote})), only when a quote is available
    - offers = OfferGrid(title, _template($/offers, offer_card)) with offer_card = OfferCard($, pitch, Event("viewOffer", {offerId: $id}))
-   - rooms = RoomList(title, _template($/rooms, room_card)) with room_card = RoomCard($, pitch, Event("selectRoom", {roomId: $id, booking: $/booking}))
+   - rooms = RoomList(title, _template($/rooms, room_card)) with room_card = RoomCard($, pitch, $/choice, Event("selectRoom", {roomId: $id, booking: $/booking, choice: $/choice}))
    - experiences = ExperienceGrid(title, _template($/experiences, experience_card)) with experience_card = ExperienceCard($, pitch)
    - local = LocalInfo(title, $/weather, note)
    - reviews = ReviewHighlights(title, $/reviews)

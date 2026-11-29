@@ -21,13 +21,14 @@ describe('buildPageData', () => {
     expect(data.weather?.date).toBe('2027-08-02')
   })
 
-  it('lists only rooms that fit the party, priced from the cheapest flexible quote', () => {
+  it('lists only rooms that fit the party, "from" their lowest rate', () => {
     const data = buildPageData(FAMILY)
     expect(data.rooms.length).toBeGreaterThan(0)
     for (const room of data.rooms) {
       expect(room.maxOccupancy).toBeGreaterThanOrEqual(4)
-      const flex = quoteRates({ hotelId: FAMILY.hotelId, roomId: room.id, ...FAMILY.stay }).filter(q => q.ratePlanId === 'flex')
-      expect(room.fromTotal).toEqual({ amountCents: Math.min(...flex.map(q => q.totalCents)), nights: 7 })
+      const all = quoteRates({ hotelId: FAMILY.hotelId, roomId: room.id, ...FAMILY.stay })
+      // The card lists every rate, so "from" must be the lowest of them.
+      expect(room.fromTotal).toEqual({ amountCents: Math.min(...all.map(q => q.totalCents)), nights: 7 })
       expect(room.photos.every(p => p.url && p.alt)).toBe(true)
     }
   })
@@ -62,12 +63,13 @@ describe('buildPageData', () => {
     }
   })
 
-  it('quotes the first room at the same price its card shows', () => {
+  it('quotes the first room at its cheapest flexible rate, one of the rates its card lists', () => {
     const data = buildPageData(FAMILY)
     expect(data.quote?.ratePlanId).toBe('flex')
     expect(data.quote?.freeCancellation).toBe(true)
     expect(data.quote?.roomName).toBe(data.rooms[0]!.name)
-    expect(data.quote?.totalCents).toBe(data.rooms[0]!.fromTotal!.amountCents)
+    const flex = data.rooms[0]!.rates!.filter(r => r.ratePlanId === 'flex')
+    expect(data.quote?.totalCents).toBe(Math.min(...flex.map(r => r.totalCents)))
   })
 
   it('does not pass offer discounts that no price applies', () => {

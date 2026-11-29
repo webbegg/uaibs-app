@@ -77,9 +77,10 @@ export function buildPageData(input: PageDataInput): PageData {
   let rooms: RoomView[]
   if (stay) {
     rooms = searchAvailability({ hotelId: hotel.id, ...stay }).map((r) => {
-      // "From" is the cheapest refundable price, the same one RateSummary
-      // quotes, so one room never shows two different totals.
-      const best = cheapestFlex(hotel.id, r.roomId, stay)
+      // The card lists every rate, so "from" is the lowest of them. The
+      // default quote (cheapest flexible) is one of the listed rates.
+      const rates = ratesFor(r.roomId, stay)
+      const best = rates.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
       return {
         id: r.roomId,
         name: r.name,
@@ -90,7 +91,7 @@ export function buildPageData(input: PageDataInput): PageData {
         photos: photosFor(['room', ...r.tags]),
         fromTotal: { amountCents: best.totalCents, nights: best.nights },
         unitsLeft: r.unitsLeft,
-        rates: ratesFor(r.roomId, stay)
+        rates
       }
     })
   } else {
