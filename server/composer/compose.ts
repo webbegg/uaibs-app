@@ -1,0 +1,198 @@
+// The composer (research §2, step 5): one model call writes the first page
+// as A2UI Express. The model only picks blocks, their order, the hero image
+// and the copy; every fact is a binding into the data model the server
+// builds from tool results, which is injected after the guardrails pass.
+//
+// Pipeline: intent → page data → brief → model → A2UI parser (schema) →
+// guardrails (truth, rule-based copy filter) → model policy check of the
+// copy → one retry with the problems → standard page.
+import { generateText, type LanguageModel, type ModelMessage } from 'ai'
+import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory, type A2uiRequestProcessor } from '@a2ui/agent'
+import type { PersonalizationInput } from '../../shared/profile/schema'
+import type { PageData } from '../../shared/hotel/page-data'
+import { HOTEL_CATALOG_ID, hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
+import { HOTELS } from '../mocks/network'
+import { inferIntent, reasonText, type Intent } from '../personalization/intent'
+import { buildPageData } from '../a2ui/page-data'
+import { PAGE_SURFACE_ID, standardPage } from '../a2ui/fixtures'
+import { checkPage, copyItems } from './guardrails'
+import { modelPolicyCheck, type PolicyCheck } from './policy'
+
+export interface ComposeAttempt {
+  /** Why the page was rejected; empty when it was used. */
+  problems: string[]
+}
+
+export interface ComposeResult {
+  /** A2UI messages for the client, with the server data model injected. */
+  messages: unknown[]
+  data: PageData
+  intent: Intent
+  source: 'model' | 'fallback'
+  fallbackReason?: 'no-model' | 'invalid' | 'model-error' | 'policy-error' | 'timeout' | 'aborted'
+  attempts: ComposeAttempt[]
+}
+
+export interface ComposeOptions {
+  input: PersonalizationInput
+  /** Without a model the visitor gets the standard page. */
+  model?: LanguageModel
+  /** The copy policy check after the rules; by default the model reads the copy. */
+  policy?: PolicyCheck
+  /** Model calls, including the retry. */
+  maxAttempts?: number
+  /** Deadline for all model calls together; then the standard page. */
+  timeoutMs?: number
+  /** E.g. the client went away. */
+  abortSignal?: AbortSignal
+}
+
+export const DEFAULT_COMPOSE_TIMEOUT_MS = 15_000
+
+let cachedProcessor: A2uiRequestProcessor | undefined
+
+/** The A2UI processor for the hotel catalog: prompt snippet and parser. */
+function processor(): A2uiRequestProcessor {
+  cachedProcessor ??= new A2uiGenerator(
+    [new CatalogConfig(hotelCatalogApi as never)],
+    undefined,
+    // Only createSurface: the prompt then teaches no data-model writes.
+    new ExpressFormatFactory({ surfaceId: PAGE_SURFACE_ID, allowedMessages: ['createSurface'] })
+  ).createProcessor({ '1.0': { supportedCatalogIds: [HOTEL_CATALOG_ID] } })
+  return cachedProcessor
+}
+
+export function systemPrompt(): string {
+  return `You compose the first page a visitor sees on a hotel booking site.
+Answer with one short sentence, then one <a2ui> block that creates the surface "page".
+
+## The page
+1. root = Column([notice, hero, ...sections]): the notice first, then the hero, then the sections you choose.
+2. notice = PersonalizationNotice($/personalization/signals, Event("optOutPersonalization")). Always.
+3. hero = HotelHero(headline, subhead, $/hotel, $/assets/<id>, mood, cta). Pick the asset id from the brief that best fits the visitor. The cta is optional: Button(label, "primary", Event("scrollTo", {section: "<a section variable>"})) with label = Text("...").
+4. Sections. Choose and order three to seven by what matters most to this visitor; leave out those the brief marks unavailable:
+   - booking = BookingWidget($/booking, Event("searchAvailability", {booking: $/booking}))
+   - quote = RateSummary($/quote, Event("startBooking", {quote: $/quote})), only when a quote is available
+   - offers = OfferGrid(title, _template($/offers, offer_card)) with offer_card = OfferCard($, pitch, Event("viewOffer", {offerId: $id}))
+   - rooms = RoomList(title, _template($/rooms, room_card)) with room_card = RoomCard($, pitch, Event("selectRoom", {roomId: $id, booking: $/booking}))
+   - experiences = ExperienceGrid(title, _template($/experiences, experience_card)) with experience_card = ExperienceCard($, pitch)
+   - local = LocalInfo(title, $/weather, note)
+   - reviews = ReviewHighlights(title, $/reviews)
+   - trust = TrustBar(["bestPrice", "securePayment", "directSupport"], $/quote/freeCancellation), without the second argument when there is no quote
+   Use no other components, bindings or events.
+
+## Facts
+Never write a fact. Prices, availability, names of rooms and offers, reviews, weather, cancellation terms and images reach the page only through the bindings above. Never assign data (no "$/path = value").
+
+## Copy
+Headline, subhead, titles, pitches, the note and the button label:
+- in the visitor's language (the locale in the brief), warm, specific to their trip, short;
+- no digits, prices or currencies;
+- no urgency or scarcity, such as "only a few left", "hurry" or "today only";
+- no claims about cancellation, best price, discounts or guarantees (the page shows those from data);
+- no links or e-mail addresses, and no mention of personal data.
+
+${processor().promptSnippet}`
+}
+
+/** What the model knows about the visit and the page data. No prices, no raw history. */
+export function buildBrief(input: PersonalizationInput, intent: Intent, data: PageData): string {
+  const hotel = HOTELS.find(h => h.id === data.hotel.id)
+  const lines = [
+    '# Visitor',
+    `- locale: ${input.ctx.locale} (write all copy in this language)`,
+    `- device: ${input.ctx.device}`,
+    `- trip type: ${intent.segment}`,
+    ...intent.reasons.map(r => `- signal: ${reasonText(r, 'en-GB')}`),
+    '',
+    '# Hotel',
+    `- ${data.hotel.name}, ${data.hotel.city}${hotel?.tags.length ? ` (${hotel.tags.join(', ')})` : ''}`,
+    '',
+    '# Data on the page (bind it, never copy it)',
+    '- assets (for the hero):',
+    ...Object.entries(data.assets).map(([id, a]) => `  - ${id}: ${a.alt}`),
+    `- offers: ${data.offers.length ? data.offers.map(o => `${o.name} (${o.includes.join(', ')})`).join('; ') : 'none, so leave out OfferGrid'}`,
+    `- rooms: ${data.rooms.map(r => `${r.name}${r.tags.length ? ` (${r.tags.join(', ')})` : ''}`).join('; ')}`,
+    `- experiences: ${data.experiences.length ? data.experiences.map(x => x.name).join('; ') : 'none, so leave out ExperienceGrid'}`,
+    `- reviews: ${data.reviews.length ? 'available' : 'none, so leave out ReviewHighlights'}`,
+    `- quote: ${data.quote ? `available (${data.quote.roomName})` : 'unavailable: no dates yet, so leave out RateSummary'}`,
+    `- weather: ${data.weather ? 'available' : 'unavailable, so leave out LocalInfo'}`,
+    `- booking: ${data.booking.checkIn ? 'dates chosen' : 'no dates yet'}`
+  ]
+  return lines.join('\n')
+}
+
+/** Parses the model's answer and checks it. Returns the messages or the problems. */
+function review(text: string, data: PageData): { messages: unknown[], problems: string[] } {
+  let messages: unknown[]
+  try {
+    messages = processor().parseResponse(text).flatMap(part => (part.type === 'a2ui' ? part.a2ui : []))
+  } catch (err) {
+    const message = err instanceof A2uiError || err instanceof Error ? err.message : String(err)
+    return { messages: [], problems: [`The A2UI is invalid: ${message}`] }
+  }
+  return { messages, problems: checkPage(messages, data).map(v => v.message) }
+}
+
+function withData(messages: unknown[], data: PageData): unknown[] {
+  return messages.map((m) => {
+    const message = m as { createSurface?: Record<string, unknown> }
+    return message.createSurface ? { ...message, createSurface: { ...message.createSurface, dataModel: data } } : m
+  })
+}
+
+export async function composePage(options: ComposeOptions): Promise<ComposeResult> {
+  const { input, model, maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS } = options
+  const intent = inferIntent(input)
+  const data = buildPageData({
+    hotelId: intent.hotelId,
+    locale: input.ctx.locale,
+    stay: intent.stay,
+    signals: intent.reasons.map(r => reasonText(r, input.ctx.locale))
+  })
+  const fallback = (fallbackReason: NonNullable<ComposeResult['fallbackReason']>, attempts: ComposeAttempt[]): ComposeResult =>
+    ({ messages: standardPage(data, intent.segment).messages, data, intent, source: 'fallback', fallbackReason, attempts })
+
+  if (!model) return fallback('no-model', [])
+
+  const policy = options.policy ?? modelPolicyCheck(model)
+  const system = systemPrompt()
+  const conversation: ModelMessage[] = [{ role: 'user', content: buildBrief(input, intent, data) }]
+  const attempts: ComposeAttempt[] = []
+  const deadline = AbortSignal.timeout(timeoutMs)
+  const abortSignal = options.abortSignal ? AbortSignal.any([options.abortSignal, deadline]) : deadline
+  for (let i = 0; i < maxAttempts; i++) {
+    let text: string
+    let cutOff: boolean
+    try {
+      // No SDK retries: the retry below is the only one, so a visit costs at most `maxAttempts` calls.
+      const result = await generateText({ model, system, messages: conversation, maxOutputTokens: 4_000, maxRetries: 0, abortSignal })
+      text = result.text
+      cutOff = result.finishReason === 'length'
+    } catch (err) {
+      attempts.push({ problems: [`The model call failed: ${err instanceof Error ? err.message : String(err)}`] })
+      const reason = options.abortSignal?.aborted ? 'aborted' : deadline.aborted ? 'timeout' : 'model-error'
+      return fallback(reason, attempts)
+    }
+    const { messages, problems } = cutOff
+      ? { messages: [], problems: ['The answer was cut off at the token limit. Write a shorter page.'] }
+      : review(text, data)
+    if (!problems.length) {
+      try {
+        problems.push(...await policy(copyItems(messages), input.ctx.locale, abortSignal))
+      } catch (err) {
+        // Fail closed: copy that was not checked is not shown.
+        attempts.push({ problems: [`The policy check failed: ${err instanceof Error ? err.message : String(err)}`] })
+        const reason = options.abortSignal?.aborted ? 'aborted' : deadline.aborted ? 'timeout' : 'policy-error'
+        return fallback(reason, attempts)
+      }
+    }
+    attempts.push({ problems })
+    if (!problems.length) return { messages: withData(messages, data), data, intent, source: 'model', attempts }
+    conversation.push(
+      { role: 'assistant', content: text },
+      { role: 'user', content: `The page was rejected:\n${problems.map(p => `- ${p}`).join('\n')}\nWrite the whole page again and fix these. The same rules apply.` }
+    )
+  }
+  return fallback('invalid', attempts)
+}

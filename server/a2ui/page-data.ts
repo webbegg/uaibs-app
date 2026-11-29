@@ -1,8 +1,8 @@
 // Builds a hotel page's data model from tool results only. This is the
 // "data injection" step: every fact a hotel-catalog component shows comes
 // from here, so the LLM never needs to (and is not allowed to) write one.
-import type { PageData, RoomView } from '../../shared/hotel/page-data'
-import { HOTELS } from '../mocks/network'
+import type { PageData, QuoteView, RoomView } from '../../shared/hotel/page-data'
+import { HOTELS, ROOMS } from '../mocks/network'
 import {
   findAssets,
   getWeather,
@@ -24,6 +24,22 @@ export interface PageDataInput {
 function cheapestFlex(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>) {
   const flex = quoteRates({ hotelId, roomId, ...stay }).filter(q => q.ratePlanId === 'flex')
   return flex.reduce((a, b) => (b.totalCents < a.totalCents ? b : a))
+}
+
+/** The RateSummary quote for one room: its cheapest flexible rate for the stay. */
+export function quoteFor(hotelId: string, roomId: string, stay: NonNullable<PageDataInput['stay']>): QuoteView {
+  const q = cheapestFlex(hotelId, roomId, stay)
+  return {
+    roomId,
+    roomName: ROOMS.find(r => r.id === roomId)!.name,
+    ratePlanId: q.ratePlanId,
+    ratePlanName: q.ratePlanName,
+    board: q.board,
+    nights: q.nights,
+    totalCents: q.totalCents,
+    freeCancellation: q.freeCancellation,
+    freeCancellationHours: q.freeCancellationHours
+  }
 }
 
 export function buildPageData(input: PageDataInput): PageData {
@@ -59,7 +75,6 @@ export function buildPageData(input: PageDataInput): PageData {
   }
 
   const first = rooms[0]
-  const flex = stay && first ? cheapestFlex(hotel.id, first.id, stay) : undefined
 
   const weather = getWeather({ hotelId: hotel.id, date: stay?.checkIn ?? '2027-06-01' })
 
@@ -77,19 +92,7 @@ export function buildPageData(input: PageDataInput): PageData {
       .map(x => ({ id: x.id, name: x.name, durationMin: x.durationMin, tags: x.tags, price: x.priceCents === undefined ? undefined : { amountCents: x.priceCents } })),
     reviews: listReviews({ hotelId: hotel.id }),
     weather: { city: hotel.city, date: weather.date, tempC: weather.tempC, condition: weather.condition },
-    quote: flex && first
-      ? {
-          roomId: first.id,
-          roomName: first.name,
-          ratePlanId: flex.ratePlanId,
-          ratePlanName: flex.ratePlanName,
-          board: flex.board,
-          nights: flex.nights,
-          totalCents: flex.totalCents,
-          freeCancellation: flex.freeCancellation,
-          freeCancellationHours: flex.freeCancellationHours
-        }
-      : undefined,
+    quote: stay && first ? quoteFor(hotel.id, first.id, stay) : undefined,
     personalization: { signals: [...input.signals] }
   }
 }

@@ -5,6 +5,7 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
+    "eval": "vitest run --config vitest.eval.config.ts",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
@@ -14,9 +15,11 @@
   "dependencies": {
     "@a2ui/agent": "0.2.1",
     "@a2ui/web_core": "0.16.1",
+    "@ai-sdk/anthropic": "4.0.111",
     "@iconify-json/lucide": "^1.2.158",
     "@iconify-json/simple-icons": "^1.2.103",
     "@nuxt/ui": "^4.13.1",
+    "ai": "7.0.184",
     "nuxt": "^4.7.0",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7",

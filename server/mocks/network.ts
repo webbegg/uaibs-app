@@ -174,16 +174,18 @@ function placeholder(text: string): string {
   return `https://placehold.co/1600x900/webp?text=${encodeURIComponent(text)}`
 }
 
+// Asset ids are snake_case: the model binds `/assets/<id>`, and A2UI Express
+// paths cannot contain hyphens.
 export const ASSETS: Asset[] = [
-  { id: 'mallorca-hero-pool', hotelId: 'uai-mallorca-family', url: placeholder('Family pool'), alt: 'Large family pool with shallow area and loungers', tags: ['hero', 'pool', 'family'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'mallorca-kids-club', hotelId: 'uai-mallorca-family', url: placeholder('Kids club'), alt: 'Kids club playroom with craft tables', tags: ['kids', 'family'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'mallorca-beach', hotelId: 'uai-mallorca-family', url: placeholder('Alcudia beach'), alt: 'Shallow sandy beach in front of the resort', tags: ['hero', 'beach'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'madrid-lobby', hotelId: 'uai-madrid-ifema', url: placeholder('Madrid lobby'), alt: 'Hotel lobby with a coworking area', tags: ['hero', 'business', 'coworking'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'madrid-executive-room', hotelId: 'uai-madrid-ifema', url: placeholder('Executive room'), alt: 'Executive room with a large desk', tags: ['room', 'business'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'costabrava-terrace', hotelId: 'uai-costabrava-spa', url: placeholder('Sea terrace'), alt: 'Private terrace overlooking the sea at sunset', tags: ['hero', 'romantic', 'couple'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'costabrava-spa', hotelId: 'uai-costabrava-spa', url: placeholder('Spa'), alt: 'Indoor spa pool with stone walls', tags: ['spa', 'couple'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'costabrava-restaurant', hotelId: 'uai-costabrava-spa', url: placeholder('Restaurant'), alt: 'Restaurant table set for a tasting menu', tags: ['gastronomy'], aiGenerated: false, credit: 'placeholder' },
-  { id: 'sevilla-patio', hotelId: 'uai-sevilla-centro', url: placeholder('Sevilla patio'), alt: 'Andalusian patio with tiles and plants', tags: ['hero', 'culture'], aiGenerated: false, credit: 'placeholder' }
+  { id: 'mallorca_hero_pool', hotelId: 'uai-mallorca-family', url: placeholder('Family pool'), alt: 'Large family pool with shallow area and loungers', tags: ['hero', 'pool', 'family'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'mallorca_kids_club', hotelId: 'uai-mallorca-family', url: placeholder('Kids club'), alt: 'Kids club playroom with craft tables', tags: ['kids', 'family'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'mallorca_beach', hotelId: 'uai-mallorca-family', url: placeholder('Alcudia beach'), alt: 'Shallow sandy beach in front of the resort', tags: ['hero', 'beach'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'madrid_lobby', hotelId: 'uai-madrid-ifema', url: placeholder('Madrid lobby'), alt: 'Hotel lobby with a coworking area', tags: ['hero', 'business', 'coworking'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'madrid_executive_room', hotelId: 'uai-madrid-ifema', url: placeholder('Executive room'), alt: 'Executive room with a large desk', tags: ['room', 'business'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'costabrava_terrace', hotelId: 'uai-costabrava-spa', url: placeholder('Sea terrace'), alt: 'Private terrace overlooking the sea at sunset', tags: ['hero', 'romantic', 'couple'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'costabrava_spa', hotelId: 'uai-costabrava-spa', url: placeholder('Spa'), alt: 'Indoor spa pool with stone walls', tags: ['spa', 'couple'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'costabrava_restaurant', hotelId: 'uai-costabrava-spa', url: placeholder('Restaurant'), alt: 'Restaurant table set for a tasting menu', tags: ['gastronomy'], aiGenerated: false, credit: 'placeholder' },
+  { id: 'sevilla_patio', hotelId: 'uai-sevilla-centro', url: placeholder('Sevilla patio'), alt: 'Andalusian patio with tiles and plants', tags: ['hero', 'culture'], aiGenerated: false, credit: 'placeholder' }
 ]
 
 // Mock guest reviews. In production these are real reviews from a review

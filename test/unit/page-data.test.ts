@@ -16,7 +16,7 @@ describe('buildPageData', () => {
     expect(data.hotel.name).toBe('UAI Alcúdia Family Resort')
     expect(data.booking).toEqual({ checkIn: '2027-08-02', checkOut: '2027-08-09', adults: 2, children: [5, 9] })
     expect(data.personalization.signals).toEqual(FAMILY.signals)
-    expect(Object.keys(data.assets)).toContain('mallorca-hero-pool')
+    expect(Object.keys(data.assets)).toContain('mallorca_hero_pool')
     expect(data.reviews.length).toBeGreaterThan(0)
     expect(data.weather?.date).toBe('2027-08-02')
   })

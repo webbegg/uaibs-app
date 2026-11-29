@@ -62,7 +62,7 @@ export const BookingWidgetApi = {
 export const OfferCardApi = {
   name: 'OfferCard',
   schema: z.object({
-    offer: bound('The offer: inside an OfferGrid template bind to `.`, otherwise `/offers/<index>`.'),
+    offer: bound('The offer: inside an OfferGrid template bind to the item itself (`$`).'),
     pitch: copy(140, 'Why this offer suits the visitor, in their language. No prices or numbers.').optional(),
     action: action('Optional, e.g. event `viewOffer` with the offer id in its context.').optional()
   }).strict()
@@ -71,7 +71,7 @@ export const OfferCardApi = {
 export const RoomCardApi = {
   name: 'RoomCard',
   schema: z.object({
-    room: bound('The room: inside a RoomList template bind to `.`, otherwise `/rooms/<index>`.'),
+    room: bound('The room: inside a RoomList template bind to the item itself (`$`).'),
     pitch: copy(140, 'Why this room suits the visitor, in their language. No prices or numbers.').optional(),
     action: action('Optional, e.g. event `selectRoom` with the room id in its context.').optional()
   }).strict()
@@ -80,7 +80,7 @@ export const RoomCardApi = {
 export const ExperienceCardApi = {
   name: 'ExperienceCard',
   schema: z.object({
-    experience: bound('The experience: inside an ExperienceGrid template bind to `.`.'),
+    experience: bound('The experience: inside an ExperienceGrid template bind to the item itself (`$`).'),
     pitch: copy(140, 'One line on why it suits the visitor. No prices or numbers.').optional()
   }).strict()
 } satisfies ComponentApi

@@ -39,7 +39,7 @@ describe('hotel catalog API', () => {
   })
 
   it('caps the length of LLM-written copy', () => {
-    const ok = { headline: 'Summer the kids will remember', hotel: bind('/hotel'), asset: bind('/assets/mallorca-hero-pool') }
+    const ok = { headline: 'Summer the kids will remember', hotel: bind('/hotel'), asset: bind('/assets/mallorca_hero_pool') }
     expect(api('HotelHero').schema.safeParse(ok).success).toBe(true)
     expect(api('HotelHero').schema.safeParse({ ...ok, headline: 'x'.repeat(200) }).success).toBe(false)
     expect(api('OfferCard').schema.safeParse({ offer: bind('.'), pitch: 'x'.repeat(500) }).success).toBe(false)
