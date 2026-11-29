@@ -32,6 +32,36 @@ describe('buildPageData', () => {
     }
   })
 
+  it('carries the hotel facts the reservation summary shows', () => {
+    const { hotel } = buildPageData(FAMILY)
+    expect(hotel).toMatchObject({ checkInTime: '15:00', checkOutTime: '11:00' })
+    expect(hotel.address).toMatch(/Alcúdia/)
+    expect(hotel.phone).toMatch(/^\+34/)
+  })
+
+  it('gives each room its size, amenities, free units and every rate for the stay', () => {
+    const data = buildPageData(FAMILY)
+    for (const room of data.rooms) {
+      expect(room.sizeM2).toBeGreaterThan(0)
+      expect(room.amenities.length).toBeGreaterThan(0)
+      expect(room.unitsLeft).toBeGreaterThan(0)
+      const quotes = quoteRates({ hotelId: FAMILY.hotelId, roomId: room.id, ...FAMILY.stay })
+      expect(room.rates).toHaveLength(quotes.length)
+      expect(room.rates!.map(r => `${r.board}:${r.ratePlanId}:${r.totalCents}`).sort())
+        .toEqual(quotes.map(q => `${q.board}:${q.ratePlanId}:${q.totalCents}`).sort())
+    }
+    expect(data.choice).toEqual({})
+  })
+
+  it('has no rates or free units without a stay', () => {
+    const data = buildPageData({ ...FAMILY, stay: undefined })
+    for (const room of data.rooms) {
+      expect(room.rates).toBeUndefined()
+      expect(room.unitsLeft).toBeUndefined()
+      expect(room.sizeM2).toBeGreaterThan(0)
+    }
+  })
+
   it('quotes the first room at the same price its card shows', () => {
     const data = buildPageData(FAMILY)
     expect(data.quote?.ratePlanId).toBe('flex')

@@ -20,15 +20,38 @@ export interface OfferView {
   board?: string
 }
 
+/** One bookable rate of a room for the searched stay (all taxes included). */
+export interface RateView {
+  ratePlanId: string
+  ratePlanName: string
+  board: string
+  nights: number
+  totalCents: number
+  freeCancellation: boolean
+  freeCancellationHours?: number
+}
+
 export interface RoomView {
   id: string
   name: string
   maxOccupancy: number
   adultsOnly: boolean
   tags: string[]
+  sizeM2: number
+  amenities: string[]
   photos: AssetView[]
   /** Cheapest total for the searched stay; absent without a stay. */
   fromTotal?: Money & { nights: number }
+  /** Free units over the stay; absent without a stay. */
+  unitsLeft?: number
+  /** Every rate for the stay; absent without a stay. */
+  rates?: RateView[]
+}
+
+/** The rate the visitor picked on a room card; written by the card, read by `selectRoom`. */
+export interface ChoiceView {
+  ratePlanId?: string
+  board?: string
 }
 
 export interface ExperienceView {
@@ -78,7 +101,7 @@ export interface BookingView {
 
 export interface PageData {
   meta: { locale: string, currency: 'EUR' }
-  hotel: { id: string, name: string, city: string }
+  hotel: { id: string, name: string, city: string, address: string, phone: string, checkInTime: string, checkOutTime: string }
   assets: Record<string, AssetView>
   booking: BookingView
   offers: OfferView[]
@@ -87,6 +110,7 @@ export interface PageData {
   reviews: ReviewView[]
   weather?: WeatherView
   quote?: QuoteView
+  choice: ChoiceView
   /** The signals used to personalise, listed in the notice (deterministic, T6). */
   personalization: { signals: string[] }
 }

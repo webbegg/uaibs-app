@@ -22,7 +22,9 @@ describe('handleAction', () => {
     expect(updates.every(m => m.version === '1.0' && m.updateDataModel.surfaceId === 'page')).toBe(true)
     const byPath = Object.fromEntries(updates.map(m => [m.updateDataModel.path, m.updateDataModel.value]))
     const expected = buildPageData({ hotelId: 'uai-mallorca-family', locale: 'de-DE', stay: STAY, signals: [] })
-    expect(Object.keys(byPath)).toEqual(['/booking', '/rooms', '/offers', '/quote', '/weather'])
+    expect(Object.keys(byPath)).toEqual(['/booking', '/rooms', '/offers', '/quote', '/choice', '/weather'])
+    // A new search clears the rate picked for the old stay.
+    expect(byPath['/choice']).toEqual({})
     expect(byPath['/booking']).toEqual(STAY)
     expect(byPath['/rooms']).toEqual(expected.rooms)
     expect(byPath['/quote']).toEqual(expected.quote)
@@ -33,6 +35,29 @@ describe('handleAction', () => {
     const [update] = messages as Update[]
     const flex = quoteRates({ hotelId: 'uai-mallorca-family', roomId: 'mallorca-family-suite', ...STAY }).filter(q => q.ratePlanId === 'flex')
     expect(update!.updateDataModel).toMatchObject({ path: '/quote', value: { roomId: 'mallorca-family-suite', totalCents: Math.min(...flex.map(q => q.totalCents)) } })
+  })
+
+  it('selectRoom quotes the rate the visitor chose', () => {
+    const choice = { ratePlanId: 'non-refundable', board: 'HB' }
+    const { messages } = handleAction(input(), action('selectRoom', { roomId: 'mallorca-family-suite', booking: STAY, choice }))
+    const [update] = messages as Update[]
+    const chosen = quoteRates({ hotelId: 'uai-mallorca-family', roomId: 'mallorca-family-suite', ...STAY })
+      .find(q => q.ratePlanId === 'non-refundable' && q.board === 'HB')!
+    expect(update!.updateDataModel).toMatchObject({
+      path: '/quote',
+      value: { roomId: 'mallorca-family-suite', ratePlanId: 'non-refundable', board: 'HB', totalCents: chosen.totalCents, freeCancellation: false }
+    })
+  })
+
+  it('selectRoom with an empty choice quotes the cheapest flexible rate', () => {
+    const { messages } = handleAction(input(), action('selectRoom', { roomId: 'mallorca-family-suite', booking: STAY, choice: {} }))
+    expect((messages as Update[])[0]!.updateDataModel).toMatchObject({ value: { ratePlanId: 'flex' } })
+  })
+
+  it('rejects a rate the hotel does not sell', () => {
+    for (const choice of [{ ratePlanId: 'flex', board: 'XX' }, { ratePlanId: 'secret', board: 'BB' }, { ratePlanId: 'flex' }]) {
+      expect(() => handleAction(input(), action('selectRoom', { roomId: 'mallorca-family-suite', booking: STAY, choice })), JSON.stringify(choice)).toThrow(ActionError)
+    }
   })
 
   it('rejects input the tools cannot serve', () => {
