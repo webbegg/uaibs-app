@@ -56,7 +56,7 @@ const EVENTS: Record<string, Record<string, ContextRule>> = {
   searchAvailability: { booking: { binding: '/booking' } },
   startBooking: { quote: { binding: '/quote' } },
   viewOffer: { offerId: { binding: 'id' } },
-  selectRoom: { roomId: { binding: 'id' } },
+  selectRoom: { roomId: { binding: 'id' }, booking: { binding: '/booking' } },
   optOutPersonalization: {},
   scrollTo: { section: { literal: /^[a-z][a-z_]*$/ } }
 }
@@ -188,7 +188,7 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
       if (prop === 'id' || prop === 'component') continue
 
       if (ACTION_PROPS.has(prop)) {
-        checkAction(value, c, (message) => add('action', `${where}.${prop}: ${message}`, c.id))
+        checkAction(value, message => add('action', `${where}.${prop}: ${message}`, c.id))
         continue
       }
 
@@ -232,7 +232,7 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
   return violations
 }
 
-function checkAction(value: unknown, component: Component, fail: (message: string) => void): void {
+function checkAction(value: unknown, fail: (message: string) => void): void {
   const event = isObject(value) ? value.event : undefined
   if (!isObject(value) || !isObject(event) || Object.keys(value).length !== 1) return fail('only events are allowed')
   const name = event.name
@@ -248,5 +248,4 @@ function checkAction(value: unknown, component: Component, fail: (message: strin
     const ok = 'binding' in rule ? path === rule.binding : typeof ctxValue === 'string' && rule.literal.test(ctxValue)
     if (!ok) return fail(`event "${name}" context "${key}" is not allowed here`)
   }
-  void component
 }

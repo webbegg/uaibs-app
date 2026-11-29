@@ -1,0 +1,95 @@
+// A2UI actions sent by the page (POST /api/a2ui/action). Searching and
+// choosing a room are answered from the tools alone, as `updateDataModel`
+// messages, with no model call (research §6, step 3). Other events are the
+// client's to handle for now.
+import { z } from 'zod'
+import type { PersonalizationInput } from '../../shared/profile/schema'
+import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
+import { buildPageData, quoteFor } from '../a2ui/page-data'
+import { inferIntent, reasonText } from '../personalization/intent'
+import { ToolError } from '../tools'
+
+export class ActionError extends Error {
+  readonly statusCode = 400
+}
+
+const actionMessageSchema = z.object({
+  version: z.literal('1.0'),
+  action: z.object({
+    name: z.string(),
+    surfaceId: z.literal(PAGE_SURFACE_ID),
+    sourceComponentId: z.string(),
+    timestamp: z.string(),
+    context: z.record(z.string(), z.unknown())
+  })
+})
+
+const stayDate = z.iso.date()
+const bookingSchema = z.object({
+  checkIn: stayDate,
+  checkOut: stayDate,
+  adults: z.int().min(1).max(8),
+  children: z.array(z.int().min(0).max(17)).max(6)
+})
+
+const searchContext = z.object({ booking: bookingSchema })
+const selectRoomContext = z.object({ roomId: z.string().min(1).max(80), booking: bookingSchema })
+
+export interface ActionResult {
+  /** Whether the server answered the action; if not, the client handles it. */
+  handled: boolean
+  messages: unknown[]
+}
+
+const update = (path: string, value: unknown) =>
+  ({ version: '1.0', updateDataModel: { surfaceId: PAGE_SURFACE_ID, path, ...(value === undefined ? {} : { value }) } })
+
+function parse<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
+  const result = schema.safeParse(value)
+  if (!result.success) throw new ActionError(`invalid ${what}: ${z.prettifyError(result.error)}`)
+  return result.data
+}
+
+/** Runs a tool call, turning its input errors into a 400. */
+function tool<T>(run: () => T): T {
+  try {
+    return run()
+  } catch (err) {
+    if (err instanceof ToolError) throw new ActionError(err.message)
+    throw err
+  }
+}
+
+export function handleAction(input: PersonalizationInput, body: unknown): ActionResult {
+  const { action } = parse(actionMessageSchema, body, 'action message')
+  const intent = inferIntent(input)
+
+  switch (action.name) {
+    case 'searchAvailability': {
+      const { booking } = parse(searchContext, action.context, 'search')
+      const data = tool(() => buildPageData({
+        hotelId: intent.hotelId,
+        locale: input.ctx.locale,
+        stay: booking,
+        signals: intent.reasons.map(r => reasonText(r, input.ctx.locale))
+      }))
+      // `/quote` without a value removes it, e.g. when nothing is available.
+      return {
+        handled: true,
+        messages: [
+          update('/booking', data.booking),
+          update('/rooms', data.rooms),
+          update('/offers', data.offers),
+          update('/quote', data.quote),
+          update('/weather', data.weather)
+        ]
+      }
+    }
+    case 'selectRoom': {
+      const { roomId, booking } = parse(selectRoomContext, action.context, 'room selection')
+      return { handled: true, messages: [update('/quote', tool(() => quoteFor(intent.hotelId, roomId, booking)))] }
+    }
+    default:
+      return { handled: false, messages: [] }
+  }
+}

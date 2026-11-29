@@ -7,7 +7,8 @@
 import { getPersona, type PersonaId } from '../mocks/personas'
 import type { PageData } from '../../shared/hotel/page-data'
 import { HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
-import { inferIntent, reasonText } from '../personalization/intent'
+import { inferIntent, reasonText, type Segment } from '../personalization/intent'
+import { findAssets } from '../tools'
 import { buildPageData, type PageDataInput } from './page-data'
 
 export const PAGE_SURFACE_ID = 'page'
@@ -17,7 +18,7 @@ type Component = Record<string, unknown> & { id: string, component: string }
 const at = (path: string) => ({ '@path': path })
 const event = (name: string, context?: Record<string, unknown>) => ({ event: { name, ...(context ? { context } : {}) } })
 
-interface PageCopy {
+export interface PageCopy {
   hero: { headline: string, subhead?: string, asset: string, mood?: string, cta?: string }
   /** Section order below the hero (the composer's main layout decision). */
   sections: Array<'booking' | 'quote' | 'offers' | 'rooms' | 'experiences' | 'local' | 'reviews' | 'trust'>
@@ -41,7 +42,11 @@ function fromPersona(id: PersonaId): PageDataInput {
 }
 
 function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data: PageData } {
-  const data = buildPageData(input)
+  return pageFromData(buildPageData(input), copy)
+}
+
+/** The page for this data and copy, with `data` as its data model. */
+export function pageFromData(data: PageData, copy: PageCopy): { messages: unknown[], data: PageData } {
   const sectionIds: Record<PageCopy['sections'][number], string> = {
     booking: 'booking', quote: 'quote', offers: 'offers', rooms: 'rooms',
     experiences: 'experiences', local: 'local', reviews: 'reviews', trust: 'trust'
@@ -64,7 +69,7 @@ function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data
     { id: 'offers', component: 'OfferGrid', ...(copy.titles.offers ? { title: copy.titles.offers } : {}), children: { componentId: 'offer_card', path: '/offers' } },
     { id: 'offer_card', component: 'OfferCard', offer: at(''), ...(copy.offerPitch ? { pitch: copy.offerPitch } : {}), action: event('viewOffer', { offerId: at('id') }) },
     { id: 'rooms', component: 'RoomList', ...(copy.titles.rooms ? { title: copy.titles.rooms } : {}), children: { componentId: 'room_card', path: '/rooms' } },
-    { id: 'room_card', component: 'RoomCard', room: at(''), ...(copy.roomPitch ? { pitch: copy.roomPitch } : {}), action: event('selectRoom', { roomId: at('id') }) },
+    { id: 'room_card', component: 'RoomCard', room: at(''), ...(copy.roomPitch ? { pitch: copy.roomPitch } : {}), action: event('selectRoom', { roomId: at('id'), booking: at('/booking') }) },
     { id: 'experiences', component: 'ExperienceGrid', ...(copy.titles.experiences ? { title: copy.titles.experiences } : {}), children: { componentId: 'experience_card', path: '/experiences' } },
     { id: 'experience_card', component: 'ExperienceCard', experience: at(''), ...(copy.experiencePitch ? { pitch: copy.experiencePitch } : {}) },
     { id: 'local', component: 'LocalInfo', weather: at('/weather'), ...(copy.localNote ? { note: copy.localNote } : {}) },
@@ -93,6 +98,46 @@ function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data
       }
     }]
   }
+}
+
+// --- Standard page ----------------------------------------------------------
+// Used when the composer has no model or the model's page fails the
+// guardrails, and for visitors who opt out (T10). Fixed copy per language.
+
+type Lang = 'en' | 'es' | 'de' | 'fr'
+
+const STANDARD_COPY: Record<Lang, { headline: Record<Segment, string>, titles: Required<Pick<PageCopy['titles'], 'rooms' | 'offers' | 'experiences' | 'reviews'>> }> = {
+  en: {
+    headline: { family: 'Holidays for the whole family', couple: 'Time for two', business: 'Work and rest, close to everything', neutral: 'Your stay in {city}' },
+    titles: { rooms: 'Rooms', offers: 'Offers', experiences: 'Things to do', reviews: 'Guest reviews' }
+  },
+  es: {
+    headline: { family: 'Vacaciones para toda la familia', couple: 'Tiempo para dos', business: 'Trabajo y descanso, cerca de todo', neutral: 'Tu estancia en {city}' },
+    titles: { rooms: 'Habitaciones', offers: 'Ofertas', experiences: 'Qué hacer', reviews: 'Opiniones de clientes' }
+  },
+  de: {
+    headline: { family: 'Urlaub für die ganze Familie', couple: 'Zeit zu zweit', business: 'Arbeiten und erholen, nah an allem', neutral: 'Ihr Aufenthalt in {city}' },
+    titles: { rooms: 'Zimmer', offers: 'Angebote', experiences: 'Erlebnisse', reviews: 'Gästebewertungen' }
+  },
+  fr: {
+    headline: { family: 'Des vacances pour toute la famille', couple: 'Un moment à deux', business: 'Travailler et se reposer, près de tout', neutral: 'Votre séjour à {city}' },
+    titles: { rooms: 'Chambres', offers: 'Offres', experiences: 'À faire sur place', reviews: 'Avis des clients' }
+  }
+}
+
+const MOOD: Record<Segment, string> = { family: 'sunny', couple: 'cosy', business: 'calm', neutral: 'calm' }
+
+export function standardPage(data: PageData, segment: Segment): { messages: unknown[], data: PageData } {
+  const prefix = data.meta.locale.slice(0, 2)
+  const copy = STANDARD_COPY[prefix === 'es' || prefix === 'de' || prefix === 'fr' ? prefix : 'en']
+  const asset = findAssets({ hotelId: data.hotel.id, tags: ['hero'] })[0]?.id ?? Object.keys(data.assets)[0]!
+  return pageFromData(data, {
+    hero: { headline: copy.headline[segment].replace('{city}', data.hotel.city), asset, mood: MOOD[segment] },
+    sections: data.quote
+      ? ['booking', 'quote', 'rooms', 'offers', 'experiences', 'reviews', 'trust']
+      : ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
+    titles: copy.titles
+  })
 }
 
 export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], data: PageData }> = {
