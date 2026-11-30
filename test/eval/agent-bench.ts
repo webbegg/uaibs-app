@@ -3,9 +3,11 @@
 import { createPage, url } from '@nuxt/test-utils/e2e'
 import { generateText, jsonSchema, stepCountIs, tool, type LanguageModel, type ToolSet } from 'ai'
 import type { Page } from 'playwright-core'
-import type { BenchPath, BenchRun } from './bench-report'
+import { clip, type BenchPath, type BenchRun } from './bench-report'
 
 const MAX_STEPS = 25
+/** A run that takes longer has hung (API, page or tool): it counts as a failure. */
+const RUN_TIMEOUT_MS = 5 * 60_000
 
 /** The stay both paths book; the standard (cold-start) page shows no dates, so the agent enters them. */
 export const STAY = { checkIn: '2027-08-10', checkOut: '2027-08-14', adults: 2, children: [] as number[] }
@@ -85,7 +87,7 @@ function a11yTools(page: Page): ToolSet {
     read_page: tool({
       description: 'Returns the page\'s accessibility tree (roles, names, values) as YAML.',
       inputSchema: jsonSchema({ type: 'object', properties: {} }),
-      execute: async () => (await page.locator('body').ariaSnapshot()).slice(0, 30_000)
+      execute: async () => clip(await page.locator('body').ariaSnapshot(), 30_000)
     }),
     click: tool({
       description: 'Clicks the first element with this role and accessible name.',
@@ -113,13 +115,15 @@ export async function benchRun(path: BenchPath, model: LanguageModel): Promise<B
       prompt: TASK,
       tools,
       stopWhen: [stepCountIs(MAX_STEPS), () => done(page)],
-      maxRetries: 2
+      maxRetries: 2,
+      abortSignal: AbortSignal.timeout(RUN_TIMEOUT_MS)
     })
     return {
       path,
       success: done(page) || await checkoutOpened(page),
       toolCalls: result.steps.reduce((n, s) => n + s.toolCalls.length, 0),
-      tokens: result.totalUsage.totalTokens ?? 0,
+      inputTokens: result.totalUsage.inputTokens ?? 0,
+      outputTokens: result.totalUsage.outputTokens ?? 0,
       ms: performance.now() - started
     }
   } finally {

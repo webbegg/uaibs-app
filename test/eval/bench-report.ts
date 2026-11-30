@@ -8,7 +8,9 @@ export interface BenchRun {
   /** Checkout opened. */
   success: boolean
   toolCalls: number
-  tokens: number
+  /** Apart, because they are priced apart, and the a11y path sends large snapshots as input. */
+  inputTokens: number
+  outputTokens: number
   ms: number
 }
 
@@ -18,7 +20,8 @@ export interface BenchSummary {
   successes: number
   /** Medians over the successful runs; NaN when none succeeded. */
   toolCalls: number
-  tokens: number
+  inputTokens: number
+  outputTokens: number
   ms: number
 }
 
@@ -40,7 +43,8 @@ export function summarize(runs: BenchRun[]): BenchSummary[] {
       runs: all.length,
       successes: ok.length,
       toolCalls: median(ok.map(r => r.toolCalls)),
-      tokens: median(ok.map(r => r.tokens)),
+      inputTokens: median(ok.map(r => r.inputTokens)),
+      outputTokens: median(ok.map(r => r.outputTokens)),
       ms: median(ok.map(r => r.ms))
     }
   })
@@ -50,8 +54,21 @@ const cell = (n: number, digits = 0) => Number.isNaN(n) ? '–' : n.toFixed(digi
 
 export function formatReport(rows: BenchSummary[]): string {
   return [
-    '| path | success | tool calls (median) | tokens (median) | seconds (median) |',
-    '|---|---|---|---|---|',
-    ...rows.map(r => `| ${r.path} | ${r.successes}/${r.runs} | ${cell(r.toolCalls)} | ${cell(r.tokens)} | ${cell(r.ms / 1000, 1)} |`)
+    '| path | success | tool calls | input tokens | output tokens | seconds |',
+    '|---|---|---|---|---|---|',
+    ...rows.map(r => `| ${r.path} | ${r.successes}/${r.runs} | ${cell(r.toolCalls)} | ${cell(r.inputTokens)} | ${cell(r.outputTokens)} | ${cell(r.ms / 1000, 1)} |`)
   ].join('\n')
+}
+
+/** BENCH_RUNS: a whole number of at least 1; 3 when unset. */
+export function parseRuns(value: string | undefined): number {
+  if (value === undefined) return 3
+  const runs = Number(value)
+  if (value.trim() === '' || !Number.isInteger(runs) || runs < 1) throw new Error(`BENCH_RUNS must be a whole number of at least 1, got "${value}"`)
+  return runs
+}
+
+/** Long tool output, cut with a marker so the model knows it saw only part of it. */
+export function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max)}\n[truncated: ${text.length - max} more characters]`
 }

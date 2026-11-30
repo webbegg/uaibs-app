@@ -1,25 +1,28 @@
 // Agent benchmark (T5): the same model books the same room twice, once
 // through the page's WebMCP tools and once by driving the accessibility
 // tree, the way an agent drives a page without WebMCP. Reports success,
-// tool calls, tokens and time (median of BENCH_RUNS runs per path).
+// tool calls, input and output tokens, and time (median of BENCH_RUNS runs
+// per path).
 //
-// Run: `pnpm eval test/eval/agent-benchmark.eval.ts`. Needs ANTHROPIC_API_KEY
-// (or NUXT_ANTHROPIC_API_KEY) and a Chromium for playwright-core: run
-// `pnpm exec playwright-core install chromium` once, or set BENCH_CHROME to a
-// Chrome binary. Skipped without a key. Optional: BENCH_RUNS (default 3),
+// Opt-in, because it builds the app, drives a browser and spends tokens:
+// `BENCH=1 pnpm eval test/eval/agent-benchmark.eval.ts`. Needs
+// ANTHROPIC_API_KEY (or NUXT_ANTHROPIC_API_KEY) and a Chromium for
+// playwright-core: run `pnpm exec playwright-core install chromium` once, or
+// set BENCH_CHROME to a Chrome binary. Optional: BENCH_RUNS (default 3),
 // BENCH_MODEL (default the composer model).
 import { fileURLToPath } from 'node:url'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { setup } from '@nuxt/test-utils/e2e'
 import { describe, expect, it } from 'vitest'
 import { benchRun } from './agent-bench'
-import { formatReport, summarize, type BenchRun } from './bench-report'
+import { formatReport, parseRuns, summarize, type BenchRun } from './bench-report'
 
 const key = process.env.NUXT_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY
-const RUNS = Number(process.env.BENCH_RUNS ?? 3)
+const enabled = process.env.BENCH === '1' && !!key
+const RUNS = enabled ? parseRuns(process.env.BENCH_RUNS) : 0
 const MODEL = process.env.BENCH_MODEL || process.env.NUXT_COMPOSER_MODEL || 'claude-haiku-5-5'
 
-describe.skipIf(!key)('agent benchmark: WebMCP tools vs the accessibility tree', async () => {
+describe.skipIf(!enabled)('agent benchmark: WebMCP tools vs the accessibility tree', async () => {
   await setup({
     rootDir: fileURLToPath(new URL('../..', import.meta.url)),
     browser: true,
@@ -34,14 +37,19 @@ describe.skipIf(!key)('agent benchmark: WebMCP tools vs the accessibility tree',
     const runs: BenchRun[] = []
     for (let i = 0; i < RUNS; i++) {
       for (const path of ['webmcp', 'a11y'] as const) {
-        const run = await benchRun(path, model)
-        console.info(`[bench] ${path} #${i + 1}: ${run.success ? 'booked' : 'FAILED'} · ${run.toolCalls} tool calls · ${run.tokens} tokens · ${(run.ms / 1000).toFixed(1)}s`)
+        // A run that throws (API error past its retries, a hung page) is a
+        // failed run, not the end of the benchmark.
+        const run = await benchRun(path, model).catch((err: unknown): BenchRun => {
+          console.info(`[bench] ${path} #${i + 1}: error: ${err instanceof Error ? err.message : String(err)}`)
+          return { path, success: false, toolCalls: 0, inputTokens: 0, outputTokens: 0, ms: 0 }
+        })
+        console.info(`[bench] ${path} #${i + 1}: ${run.success ? 'booked' : 'FAILED'} · ${run.toolCalls} tool calls · ${run.inputTokens} in / ${run.outputTokens} out tokens · ${(run.ms / 1000).toFixed(1)}s`)
         runs.push(run)
       }
     }
     const rows = summarize(runs)
-    console.info(`[bench] ${MODEL}\n${formatReport(rows)}`)
+    console.info(`[bench] ${MODEL}, ${RUNS} runs per path\n${formatReport(rows)}`)
     // The product claim: through its tools, an agent books reliably.
-    expect(rows.find(r => r.path === 'webmcp')!.successes).toBeGreaterThanOrEqual(Math.ceil(RUNS / 2))
+    expect(rows.find(r => r.path === 'webmcp')?.successes ?? 0).toBeGreaterThanOrEqual(Math.ceil(RUNS / 2))
   }, 20 * 60_000)
 })
