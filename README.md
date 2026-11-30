@@ -1,64 +1,57 @@
-# Nuxt Starter Template
+# UAI Hotels: AI-adaptive booking page
 
-[![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)
+A hotel booking page that a model composes for each visitor from a fixed set
+of blocks, and that the visitor's own browser agent can use through WebMCP.
 
-Use this template to get started with [Nuxt UI](https://ui.nuxt.com) quickly.
+- **Composed, not generated.** The model writes an A2UI page from a closed
+  catalog (`app/a2ui/catalog/`). Schema checks, rule-based guardrails and a
+  copy-policy pass check it; anything that fails falls back to the standard page.
+- **Facts come from tools only.** Prices, availability and terms come from
+  deterministic booking tools (`server/tools/`). Pricing never reads the
+  visitor profile: everyone gets the same price for the same stay.
+- **Agent-ready.** The page registers WebMCP tools for the visitor's browser
+  agent. A booking needs the visitor's click, and the visitor can undo the
+  agent's last change.
 
-- [Live demo](https://starter-template.nuxt.dev/)
-- [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
+## How a page is served
 
-<a href="https://starter-template.nuxt.dev/" target="_blank">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-    <img alt="Nuxt Starter Template" src="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png" width="830" height="466">
-  </picture>
-</a>
+1. `GET /api/a2ui/page` renders the standard page at once (no model call).
+2. `GET /api/a2ui/stream` streams the composed page; the browser swaps it in
+   unless the visitor already started using the page.
+3. Clicks and agent tool calls both go to `POST /api/a2ui/action` and come
+   back as A2UI data-model updates.
 
-> The starter template for Vue is on https://github.com/nuxt-ui-templates/starter-vue.
-
-## Quick Start
-
-```bash [Terminal]
-npm create nuxt@latest -- -t ui
-```
-
-## Deploy your own
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=starter&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fstarter&demo-image=https%3A%2F%2Fui.nuxt.com%2Fassets%2Ftemplates%2Fnuxt%2Fstarter-dark.png&demo-url=https%3A%2F%2Fstarter-template.nuxt.dev%2F&demo-title=Nuxt%20Starter%20Template&demo-description=A%20minimal%20template%20to%20get%20started%20with%20Nuxt%20UI.)
-
-## Setup
-
-Make sure to install the dependencies:
+## Run it
 
 ```bash
 pnpm install
+pnpm dev            # http://localhost:3000
 ```
 
-## Development Server
+Set `NUXT_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) at runtime to compose
+pages. Without it every visitor gets the standard page.
+`NUXT_PUBLIC_PERSONA_SWITCHER` turns on the demo persona switcher outside dev.
 
-Start the development server on `http://localhost:3000`:
+## Check it
 
 ```bash
-pnpm dev
+pnpm test        # unit + nuxt component tests
+pnpm eval        # model evals (needs an API key)
+pnpm lint
+pnpm typecheck
 ```
 
-## Production
+## Layout
 
-Build the application for production:
+| Path | What |
+|---|---|
+| `app/a2ui/` | Vue renderer for A2UI: surface, nodes, `basic` and `hotel` catalogs |
+| `app/a2ui/page/page-session.ts` | One page in the browser: swap, action round trips, agent undo |
+| `app/webmcp/`, `app/composables/useWebMcp.ts` | WebMCP tools for the visitor's agent |
+| `server/composer/` | Model pipeline: compose, guardrails, policy, cache, rate limit |
+| `server/actions/` | The action registry shared by clicks and agents |
+| `server/tools/` | Deterministic booking tools over the mock hotel network |
+| `server/personalization/` | Intent, consent and audience signals |
+| `shared/` | Zod schemas and page data shared by app and server |
 
-```bash
-pnpm build
-```
-
-Locally preview production build:
-
-```bash
-pnpm preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
-
-## Renovate integration
-
-Install [Renovate GitHub app](https://github.com/apps/renovate/installations/select_target) on your repository and you are good to go.
+See `AGENTS.md` for the rules a change must keep.
