@@ -32,6 +32,9 @@ Set `NUXT_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) at runtime to compose
 pages. Without it every visitor gets the standard page.
 `NUXT_PUBLIC_PERSONA_SWITCHER` turns on the demo persona switcher outside dev.
 
+Each config reload keeps about 0.5 GB in the dev server process, so restart
+`pnpm dev` now and then on long sessions instead of leaving it running for days.
+
 ## Check it
 
 ```bash

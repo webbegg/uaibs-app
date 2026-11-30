@@ -6,7 +6,11 @@ export default defineNuxtConfig({
   ],
 
   devtools: {
-    enabled: true
+    enabled: true,
+    // vite-plugin-inspect keeps every plugin's intermediate code and
+    // sourcemaps per module, and its resolveId log only grows: a long dev
+    // session ends up with GBs in it. Set to true for a session that needs it.
+    viteInspect: false
   },
 
   css: ['~/assets/css/main.css'],
