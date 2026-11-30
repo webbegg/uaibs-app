@@ -44,6 +44,8 @@ export default defineNuxtConfig({
   // `/` is server-rendered per request (the standard page for this visitor,
   // then the composed page streams in); the booking flow runs client-only.
   routeRules: {
+    // WebMCP: only this origin may register tools for the visitor's agent.
+    '/**': { headers: { 'Permissions-Policy': 'tools=(self)' } },
     '/booking': { ssr: false },
     '/booking/**': { ssr: false }
   },

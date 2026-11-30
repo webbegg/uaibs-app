@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { createPageSession } from '~/a2ui/page/page-session'
+import type { ModelContext, ModelContextTool } from '~/webmcp/adapter'
+import { useWebMcp } from '~/composables/useWebMcp'
+import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { BOOKING_ACTIONS } from '../../server/actions/booking'
+
+registerEndpoint('/api/a2ui/tools', () => BOOKING_ACTIONS.describe())
+
+const doc = document as Document & { modelContext?: ModelContext }
+
+function mountWithAgent() {
+  const tools = new Map<string, ModelContextTool>()
+  let signal: AbortSignal | undefined
+  doc.modelContext = {
+    registerTool: async (tool, options) => {
+      tools.set(tool.name, tool)
+      signal = options?.signal
+    }
+  }
+  const posted: unknown[] = []
+  const session = createPageSession({
+    post: async body => (posted.push(body), { handled: true, messages: [], output: { ok: true } }),
+    onClientAction: () => {},
+    onError: () => {}
+  })
+  session.show(PERSONA_SURFACES['family-de']().messages)
+  let active: Readonly<Ref<boolean>> | undefined
+  const Page = defineComponent(() => {
+    active = useWebMcp(session).agentActive
+    return () => h('div')
+  })
+  return { tools, posted, session, signal: () => signal, active: () => active!.value, mount: () => mountSuspended(Page) }
+}
+
+afterEach(() => void delete doc.modelContext)
+
+describe('useWebMcp', () => {
+  it('registers the page context and the booking actions for the visitor\'s agent', async () => {
+    const agent = mountWithAgent()
+    const w = await agent.mount()
+    await flushPromises()
+    expect([...agent.tools.keys()]).toEqual(['get_page_context', 'search_availability', 'select_room'])
+    expect(agent.tools.get('search_availability')!.annotations.readOnlyHint).toBe(true)
+    w.unmount()
+    expect(agent.signal()!.aborted).toBe(true)
+  })
+
+  it('gives the page facts, and nothing from the visitor profile', async () => {
+    const agent = mountWithAgent()
+    const w = await agent.mount()
+    await flushPromises()
+    const context = await agent.tools.get('get_page_context')!.execute({}) as Record<string, unknown>
+    expect(Object.keys(context)).toEqual(['meta', 'hotel', 'booking', 'rooms', 'offers', 'quote'])
+    expect(JSON.stringify(context)).not.toContain('personalization')
+    w.unmount()
+  })
+
+  it('runs an action like a click and shows that an agent is using the page', async () => {
+    const agent = mountWithAgent()
+    const w = await agent.mount()
+    await flushPromises()
+    const result = agent.tools.get('select_room')!.execute({ roomId: 'r' })
+    await nextTick()
+    expect(agent.active()).toBe(true)
+    await expect(result).resolves.toEqual({ ok: true })
+    expect(agent.posted).toEqual([expect.objectContaining({ caller: 'webmcp', action: expect.objectContaining({ name: 'selectRoom', context: { roomId: 'r' } }) })])
+    w.unmount()
+  })
+
+  it('does nothing in a browser without WebMCP', async () => {
+    const agent = mountWithAgent()
+    delete doc.modelContext
+    const w = await agent.mount()
+    await flushPromises()
+    expect(agent.tools.size).toBe(0)
+    w.unmount()
+  })
+})

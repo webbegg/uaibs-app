@@ -2,6 +2,8 @@
 import type { ActionPayload } from '@a2ui/web_core'
 import type { QuoteView } from '#shared/hotel/page-data'
 import { A2uiSurface } from '~/a2ui'
+import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
+import { useWebMcp } from '~/composables/useWebMcp'
 import type { PageSession } from '~/a2ui/page/page-session'
 
 // The booking page. The server renders the standard page for this visitor
@@ -13,6 +15,13 @@ const handoff = useBookingHandoff()
 const { data, error } = await useFetch('/api/a2ui/page', { query: persona })
 const session = usePageSession(onClientAction)
 if (data.value) session.show(data.value.messages)
+
+// The visitor's own browser agent can use the page too (WebMCP).
+const { agentActive } = useWebMcp(session)
+const agentLabel = computed(() => {
+  const meta = session.surface.value?.dataModel.get('/meta') as { locale?: string } | undefined
+  return createHotelMeta(meta?.locale).t('agentActive')
+})
 
 let stream: EventSource | undefined
 const closeStream = () => {
@@ -81,5 +90,28 @@ function onClientAction(action: ActionPayload, page: PageSession) {
       title="The page could not be loaded."
       :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', onClick: () => reloadNuxtApp() }]"
     />
+    <div
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center"
+    >
+      <Transition
+        enter-from-class="opacity-0 translate-y-2"
+        leave-to-class="opacity-0 translate-y-2"
+        enter-active-class="transition duration-200"
+        leave-active-class="transition duration-200"
+      >
+        <UBadge
+          v-if="agentActive"
+          data-part="agent-active"
+          color="primary"
+          variant="solid"
+          size="lg"
+          icon="i-lucide-bot"
+          :label="agentLabel"
+          class="rounded-full px-3 py-1.5 shadow-lg"
+        />
+      </Transition>
+    </div>
   </UContainer>
 </template>
