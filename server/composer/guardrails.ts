@@ -365,13 +365,39 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
     if (c.component === 'Image') {
       const url = bindingPath(c.url)
       const description = bindingPath(c.description)
+      if (c.url === undefined) add('prop', `${where}: an Image needs "url" bound to an asset's url`, c.id)
       if (c.description === undefined) add('prop', `${where}: an Image needs "description" bound to its asset's alt text`, c.id)
       else if (BINDINGS['Image.url']!(url ?? '') && BINDINGS['Image.description']!(description ?? '') && assetOf(url) !== assetOf(description)) {
         add('binding-path', `${where}: the description must be the alt text of the same asset as the url`, c.id)
       }
     }
   }
+  checkTabs(components, byId, add)
   return violations
+}
+
+/**
+ * What sits in a tab is hidden until the visitor opens it, and scrolling to
+ * a hidden section does nothing. So the rooms (choosing an offer scrolls to
+ * them) stay out of tabs, and no button scrolls into one.
+ */
+function checkTabs(components: Component[], byId: Map<string, Component>, add: (code: ViolationCode, message: string, componentId?: string) => void): void {
+  const inTabs = new Set<string>()
+  const queue = components.filter(c => c.component === 'Tabs').flatMap(c => staticRefs(c))
+  while (queue.length) {
+    const id = queue.shift()!
+    const c = byId.get(id)
+    if (!c || inTabs.has(id)) continue
+    inTabs.add(id)
+    queue.push(...staticRefs(c))
+    if (isTemplate(c.children)) queue.push(c.children.componentId)
+  }
+  for (const c of components) {
+    if (c.component === 'RoomList' && inTabs.has(c.id)) add('structure', `RoomList "${c.id}" may not be inside tabs: choosing an offer scrolls to the rooms`, c.id)
+    const event = isObject(c.action) && isObject(c.action.event) ? c.action.event : undefined
+    const section = event?.name === 'scrollTo' && isObject(event.context) ? event.context.section : undefined
+    if (typeof section === 'string' && inTabs.has(section)) add('action', `${c.component} "${c.id}": "${section}" is inside tabs, so scrolling to it does nothing`, c.id)
+  }
 }
 
 /** The copy the model wrote, in component order, as `{ id: "<component>.<prop>", text }`. */

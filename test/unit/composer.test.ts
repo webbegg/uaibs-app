@@ -100,9 +100,11 @@ describe('Image and Tabs from the model', () => {
     delete messages[0]!.createSurface.dataModel
     const components = messages[0]!.createSurface.components
     const layout = components.find(c => c.id === 'layout')!
-    const [first, second, ...rest] = layout.main as string[]
+    // Rooms stay out of tabs; two other sections go in.
+    const [first, second] = (layout.main as string[]).filter(s => s !== 'rooms')
+    expect(second).toBeDefined()
     const asset = Object.keys(data.assets)[0]!
-    layout.main = ['photo', 'more', ...rest]
+    layout.main = ['photo', 'more', ...(layout.main as string[]).filter(s => s !== first && s !== second)]
     components.push(
       { id: 'photo', component: 'Image', url: { '@path': `/assets/${asset}/url` }, description: { '@path': `/assets/${asset}/alt` }, variant: 'largeFeature', fit: 'cover' },
       { id: 'more', component: 'Tabs', tabs: [{ title: 'Zimmer', child: first }, { title: 'Erlebnisse', child: second }] }

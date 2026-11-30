@@ -215,6 +215,32 @@ describe('checkPage', () => {
       const { url, component, id } = image('photo', ids[0]!)
       const none = withMain([{ id, component, url }])
       expect(checkPage(none.messages, data).map(v => [v.code, v.componentId])).toEqual([['prop', 'photo']])
+      const { description } = image('photo', ids[0]!)
+      const noUrl = withMain([{ id, component, description }])
+      expect(checkPage(noUrl.messages, data).map(v => [v.code, v.componentId])).toEqual([['prop', 'photo']])
+    })
+
+    /** Moves main sections into one Tabs, in place of the first. */
+    function tabbed(sections: string[]) {
+      const page = modelOutput()
+      const layout = page.component('layout')
+      const main = (layout.main as string[]).filter(s => !sections.includes(s))
+      layout.main = ['more', ...main]
+      page.messages[0]!.createSurface!.components.push({ id: 'more', component: 'Tabs', tabs: sections.map(s => ({ title: 'Teil', child: s })) })
+      return page
+    }
+
+    it('keeps the rooms out of tabs: choosing an offer scrolls to them', () => {
+      const page = tabbed(['rooms'])
+      // The hero button scrolls to the rooms too.
+      expect(checkPage(page.messages, page.data).map(v => [v.code, v.componentId])).toEqual([['structure', 'rooms'], ['action', 'hero_cta']])
+    })
+
+    it('rejects a button that scrolls to a section inside tabs', () => {
+      const page = tabbed(['experiences'])
+      expect(checkPage(page.messages, page.data)).toEqual([])
+      page.component('hero_cta').action = { event: { name: 'scrollTo', context: { section: 'experiences' } } }
+      expect(checkPage(page.messages, page.data).map(v => [v.code, v.componentId])).toEqual([['action', 'hero_cta']])
     })
 
     it('accepts tabs over sections, with titles checked as copy', () => {

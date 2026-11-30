@@ -154,7 +154,7 @@ Answer with one short sentence, then one <a2ui> block that creates the surface "
    - trust = TrustBar(["bestPrice", "securePayment", "directSupport"], $/quote/freeCancellation), without the second argument when there is no quote
    Optional, in the main sections:
    - a photo = Image($/assets/<id>/url, $/assets/<id>/alt, "cover", "largeFeature"), with both paths on the same asset id from the brief; never write an image URL
-   - tabs = Tabs([{title: "...", child: <section>}, ...]) to group two or three main sections the visitor may compare; the cta must not scroll to a section inside tabs
+   - tabs = Tabs([{title: "...", child: <section>}, ...]) to group two or three main sections the visitor may compare; never put rooms in tabs, and the cta must not scroll to a section inside tabs
    Use no other components, bindings or events.
 
 ## Facts
