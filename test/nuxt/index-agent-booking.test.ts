@@ -1,0 +1,91 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import type { ModelContext, ModelContextTool } from '~/webmcp/adapter'
+import IndexPage from '~/pages/index.vue'
+import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { BOOKING_ACTIONS } from '../../server/actions/booking'
+
+// The booking page with a stand-in WebMCP agent: start_booking needs the visitor's click.
+
+const QUOTE = { roomId: 'mallorca-family-suite', roomName: 'Family Suite', ratePlanId: 'flex', ratePlanName: 'Flexible', board: 'HB', nights: 4, totalCents: 123_400, freeCancellation: true, stay: { checkIn: '2027-08-10', checkOut: '2027-08-14', adults: 2, children: [] } }
+const INPUT = { roomId: QUOTE.roomId, booking: QUOTE.stay }
+
+registerEndpoint('/api/a2ui/page', () => ({ messages: PERSONA_SURFACES['family-de']().messages }))
+registerEndpoint('/api/a2ui/tools', () => BOOKING_ACTIONS.describe())
+registerEndpoint('/api/a2ui/action', { method: 'POST', handler: () => ({ handled: true, messages: [], output: { quote: QUOTE } }) })
+
+const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
+mockNuxtImport('navigateTo', () => navigateTo)
+
+const doc = document as Document & { modelContext?: ModelContext }
+const tools = new Map<string, ModelContextTool>()
+const part = (name: string) => document.body.querySelector<HTMLElement>(`[data-part="${name}"]`)
+
+class NoStream {
+  addEventListener() {}
+  close() {}
+}
+
+beforeAll(() => vi.stubGlobal('EventSource', NoStream))
+afterAll(() => vi.unstubAllGlobals())
+afterEach(() => {
+  tools.clear()
+  navigateTo.mockClear()
+  delete doc.modelContext
+})
+
+async function mountPage() {
+  doc.modelContext = { registerTool: async tool => void tools.set(tool.name, tool) }
+  const page = await mountSuspended(IndexPage, { attachTo: document.body })
+  await flushPromises()
+  return page
+}
+
+/** Lets the stand-in endpoints answer and the dialog render. */
+const tick = () => new Promise(r => setTimeout(r, 30))
+
+const states = new WeakMap<Promise<unknown>, unknown>()
+/** The tool call, with its outcome recorded as soon as it settles. */
+const track = (p: Promise<unknown>) => {
+  states.set(p, 'pending')
+  p.then(v => states.set(p, { v }), (e: Error) => states.set(p, { e: e.message }))
+  return p
+}
+const settled = async (p: Promise<unknown>) => {
+  await tick()
+  return states.get(p)
+}
+
+describe('booking page: start_booking from the visitor\'s agent', () => {
+  it('starts the booking only when the visitor clicks Continue', async () => {
+    const page = await mountPage()
+    const started = track(tools.get('start_booking')!.execute(INPUT))
+    expect(await settled(started)).toBe('pending')
+    expect(navigateTo).not.toHaveBeenCalled()
+    part('agent-confirm-button')!.click()
+    part('agent-confirm-button')?.click() // a second click does nothing more
+    expect(await settled(started)).toEqual({ v: { started: true, quote: QUOTE } })
+    expect(navigateTo).toHaveBeenCalledTimes(1)
+    expect(navigateTo).toHaveBeenCalledWith('/booking')
+    page.unmount()
+  })
+
+  it('fails for the agent when the visitor declines, while another booking is being confirmed, and when the page closes', async () => {
+    const page = await mountPage()
+    const start = tools.get('start_booking')!
+    const declined = track(start.execute(INPUT))
+    await tick()
+    part('agent-decline')!.click()
+    expect(await settled(declined)).toEqual({ e: 'the visitor declined the booking' })
+
+    const open = track(start.execute(INPUT))
+    await tick()
+    // The quote in the open dialog is never swapped.
+    expect(await settled(track(start.execute(INPUT)))).toEqual({ e: 'the visitor is already confirming a booking' })
+    expect(await settled(open)).toBe('pending')
+    page.unmount()
+    expect(await settled(open)).toEqual({ e: 'the visitor declined the booking' })
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+})

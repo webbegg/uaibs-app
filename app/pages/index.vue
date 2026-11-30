@@ -19,10 +19,12 @@ const pageMeta = () => session.surface.value?.dataModel.get('/meta') as { locale
 
 // The visitor's own browser agent can use the page too (WebMCP). It may
 // start a booking only once the visitor confirms it here, with a click.
-const agentBooking = ref<{ quote: QuoteView, answer: (confirmed: boolean) => void }>()
+// shallowRef: the request is compared by identity, a reactive proxy would never match.
+const agentBooking = shallowRef<{ quote: QuoteView, answer: (confirmed: boolean) => void }>()
 const { agentActive } = useWebMcp(session, {
-  startBooking: quote => new Promise((resolve) => {
-    agentBooking.value?.answer(false) // a newer request replaces an open one
+  startBooking: quote => new Promise((resolve, reject) => {
+    // Never swap the quote under the visitor's cursor: one request at a time.
+    if (agentBooking.value) return reject(new Error('the visitor is already confirming a booking'))
     const request = {
       quote,
       answer: (confirmed: boolean) => {
