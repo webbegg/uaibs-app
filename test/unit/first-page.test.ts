@@ -3,7 +3,7 @@ import { MockLanguageModelV4 } from 'ai/test'
 import { ExpressDecompiler } from '@a2ui/agent'
 import { composePage as compose, pageBasis, standardPageFor, type ComposeOptions } from '../../server/composer/compose'
 import { createPageCache } from '../../server/composer/page-cache'
-import { createRateLimiter } from '../../server/composer/rate-limit'
+import { clientAddress, createRateLimiter } from '../../server/composer/rate-limit'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
 import { hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
@@ -123,6 +123,19 @@ describe('rate limit on model calls', () => {
     expect([limiter.take('b'), limiter.take('c')]).toEqual([true, false])
     now = 1000
     expect(limiter.take('a')).toBe(true)
+  })
+
+  it('does not let new clients push a limited client out within its window', () => {
+    const limiter = createRateLimiter({ perClient: 1, global: 1_000_000, windowMs: 1000, maxClients: 3, now: () => 0 })
+    expect([limiter.take('victim'), limiter.take('victim')]).toEqual([true, false])
+    for (const c of ['x1', 'x2', 'x3']) limiter.take(c)
+    expect(limiter.take('victim')).toBe(false)
+  })
+
+  it('keys clients by the address the trusted proxy appended, not one the client sent', () => {
+    expect(clientAddress({ forwardedFor: '7.7.7.1, 203.0.113.9', socket: '10.0.0.2', trustProxy: true })).toBe('203.0.113.9')
+    expect(clientAddress({ forwardedFor: '7.7.7.1, 203.0.113.9', socket: '10.0.0.2', trustProxy: false })).toBe('10.0.0.2')
+    expect(clientAddress({ forwardedFor: undefined, socket: undefined, trustProxy: true })).toBe('unknown')
   })
 
   it('keeps a bounded number of clients', () => {
