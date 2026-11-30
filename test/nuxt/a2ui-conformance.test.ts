@@ -99,6 +99,11 @@ function readTree(el: Element): ViewNode {
     }
   }
   walk(el)
+  // Content portalled elsewhere (an open Modal's dialog) is owned via aria-owns.
+  for (const id of el.getAttribute('aria-owns')?.split(/\s+/) ?? []) {
+    const owned = el.ownerDocument.getElementById(id)
+    if (owned) walk(owned)
+  }
   const type = el.getAttribute('data-a2ui-type') ?? undefined
   const input = el.matches('input, textarea') ? el as HTMLInputElement : el.querySelector('input, textarea') as HTMLInputElement | null
   return {
@@ -167,7 +172,13 @@ describe('A2UI adapter conformance (core/adapter_conformance.yaml, v1.0)', () =>
             expect(surface, 'surface adapter_surface').toBeDefined()
             wrapper = await mountSuspended(A2uiSurface, { props: { surface: surface!, fallbacks } })
           }
-          if (step.op === 'user_input') await wrapper.find(`[data-a2ui-id="${step.targetNode}"] input, input[data-a2ui-id="${step.targetNode}"]`).setValue(String(step.inputValue))
+          if (step.op === 'user_input') {
+            const target = wrapper.find(`[data-a2ui-id="${step.targetNode}"]`)
+            const tabs = target.findAll('[role="tab"]')
+            // Tabs take the index of the tab to show; Reka selects on mousedown.
+            if (tabs.length) await tabs[Number(step.inputValue)]!.trigger('mousedown', { button: 0 })
+            else await wrapper.find(`[data-a2ui-id="${step.targetNode}"] input, input[data-a2ui-id="${step.targetNode}"]`).setValue(String(step.inputValue))
+          }
           if (step.op === 'user_gesture') {
             const target = wrapper.find(`[data-a2ui-id="${step.targetNode}"]`)
             const button = target.element.matches('button') ? target : target.find('button')
@@ -229,7 +240,9 @@ describe('A2UI adapter conformance (core/adapter_conformance.yaml, v1.0)', () =>
       'progressive_arrival_placeholder_upgrade_in_place',
       'dynamic_repeater_list_insert_delete_reorder_and_index',
       'two_way_binding_control_write_updates_dependents',
-      'action_execution_event_vs_local_function_call'
+      'action_execution_event_vs_local_function_call',
+      'tabs_switch_content',
+      'modal_open_shows_content'
     ])
   })
 })

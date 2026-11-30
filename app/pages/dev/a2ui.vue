@@ -3,6 +3,8 @@ import { MessageProcessor, type ActionPayload } from '@a2ui/web_core'
 import { A2uiSurface } from '~/a2ui'
 import { nuxtUiBasicCatalog } from '~/a2ui/catalog/basic'
 import eventDetail from '~/a2ui/examples/event-detail.json'
+import movieCard from '~/a2ui/examples/movie-card.json'
+import recipeCard from '~/a2ui/examples/recipe-card.json'
 
 // Dev-only spike page: renders the A2UI v1.0 event-detail example with the
 // Nuxt UI basic catalog and answers its actions with a mock agent.
@@ -24,6 +26,14 @@ const processor = new MessageProcessor([nuxtUiBasicCatalog], (action) => {
 })
 processor.processMessages(eventDetail.messages as never)
 const surface = processor.getSurface(SURFACE_ID)!
+
+// More upstream examples, for Image, Video, Modal and Tabs (no agent).
+const gallery = [movieCard, recipeCard].map((example) => {
+  const examples = new MessageProcessor([nuxtUiBasicCatalog], () => {})
+  examples.processMessages(example.messages as never)
+  const id = (example.messages[0] as { createSurface: { surfaceId: string } }).createSurface.surfaceId
+  return { name: example.name, surface: examples.getSurface(id)! }
+})
 </script>
 
 <template>
@@ -54,6 +64,19 @@ const surface = processor.getSurface(SURFACE_ID)!
           class="text-xs"
         >{{ JSON.stringify({ name: a.name, sourceComponentId: a.sourceComponentId, context: a.context }) }}</pre>
       </UCard>
+    </div>
+    <div class="mt-8 grid gap-8 lg:grid-cols-2">
+      <section
+        v-for="g in gallery"
+        :key="g.name"
+      >
+        <h2 class="mb-3 font-semibold">
+          {{ g.name }}
+        </h2>
+        <ClientOnly>
+          <A2uiSurface :surface="g.surface" />
+        </ClientOnly>
+      </section>
     </div>
   </UContainer>
 </template>
