@@ -13,10 +13,13 @@ if (!useRuntimeConfig().public.personaSwitcher) {
 
 const doc = (import.meta.client ? document : undefined) as (Document & { modelContext?: ModelContext }) | undefined
 // A browser with WebMCP keeps its own agent; the demo only fills in where there is none.
-const nativeWebMcp = import.meta.client && !!modelContextOf()
+const hasNative = import.meta.client && !!modelContextOf()
 const mc = createDemoModelContext()
 // Installed before the booking page mounts, so its tools register here.
-if (doc && !nativeWebMcp) doc.modelContext = mc
+if (doc && !hasNative) doc.modelContext = mc
+// Shown only after mount: the server cannot know, so both render the demo first.
+const nativeWebMcp = ref(false)
+onMounted(() => (nativeWebMcp.value = hasNative))
 onBeforeUnmount(() => {
   if (doc?.modelContext === mc) delete doc.modelContext
 })

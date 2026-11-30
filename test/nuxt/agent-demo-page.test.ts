@@ -47,7 +47,8 @@ describe('agent demo page', () => {
     await flushPromises()
     await vi.waitFor(() => expect(part('demo-run')!.hasAttribute('disabled')).toBe(false))
     part('demo-run')!.click()
-    await vi.waitFor(() => expect(status('start_booking')).toBe('running'))
+    // start_booking is 'running' before its own select_room answers: wait for the dialog.
+    await vi.waitFor(() => expect(part('agent-confirm-button')).not.toBeNull())
     // search_availability, select_room, and start_booking's own select_room.
     expect(posts).toBe(3)
     expect(status('search_availability')).toBe('done')
@@ -62,5 +63,23 @@ describe('agent demo page', () => {
     expect(navigateTo).toHaveBeenCalledWith('/booking')
     demo.unmount()
     expect((document as { modelContext?: unknown }).modelContext).toBeUndefined()
+  })
+
+  it('leaves a browser\'s own WebMCP to the visitor\'s agent', async () => {
+    const native = { registerTool: vi.fn() }
+    const doc = document as { modelContext?: unknown }
+    doc.modelContext = native
+    try {
+      const demo = await mountSuspended(AgentDemo, { attachTo: document.body })
+      await flushPromises()
+      await vi.waitFor(() => expect(native.registerTool).toHaveBeenCalled())
+      expect(doc.modelContext).toBe(native)
+      expect(part('demo-agent')!.textContent).toContain('Your browser has WebMCP')
+      expect(part('demo-run')).toBeNull()
+      demo.unmount()
+      expect(doc.modelContext).toBe(native)
+    } finally {
+      delete doc.modelContext
+    }
   })
 })
