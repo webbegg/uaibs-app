@@ -4,9 +4,12 @@ import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createPageSession } from '~/a2ui/page/page-session'
 import type { ModelContext, ModelContextTool } from '~/webmcp/adapter'
+import { toolName } from '~/webmcp/adapter'
 import { useWebMcp } from '~/composables/useWebMcp'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { AGENT_SKIPPED_EVENTS } from '../../server/actions/agent-coverage'
 import { BOOKING_ACTIONS } from '../../server/actions/booking'
+import { PAGE_EVENT_NAMES } from '../../server/composer/guardrails'
 
 registerEndpoint('/api/a2ui/tools', () => BOOKING_ACTIONS.describe())
 
@@ -95,6 +98,20 @@ describe('useWebMcp', () => {
 
     answer = false
     await expect(start.execute(input)).rejects.toThrow(/declined/)
+    w.unmount()
+  })
+
+  it('lets an agent do whatever a visitor can do on the page, or says why not', async () => {
+    const agent = mountWithAgent(async () => true)
+    const w = await agent.mount()
+    await flushPromises()
+    const uncovered = PAGE_EVENT_NAMES.filter(name => !agent.tools.has(toolName(name)) && !Object.hasOwn(AGENT_SKIPPED_EVENTS, name))
+    expect(uncovered).toEqual([])
+    // A skipped event must still be a page event, and must not also be a tool.
+    for (const name of Object.keys(AGENT_SKIPPED_EVENTS)) {
+      expect(PAGE_EVENT_NAMES).toContain(name)
+      expect(agent.tools.has(toolName(name))).toBe(false)
+    }
     w.unmount()
   })
 
