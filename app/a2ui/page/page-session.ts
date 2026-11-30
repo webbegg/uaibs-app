@@ -6,7 +6,7 @@ import { hotelCatalog } from '../catalog/hotel'
 export const PAGE_SURFACE_ID = 'page'
 
 /** Events the page itself handles; everything else goes to the server first. */
-const CLIENT_EVENTS = new Set(['scrollTo', 'startBooking', 'optOutPersonalization'])
+const CLIENT_EVENTS = new Set(['scrollTo', 'startBooking'])
 
 /** A search answer resets rooms, rates and the quote, so it outdates earlier answers. */
 const RESETS_ALL = 'searchAvailability'

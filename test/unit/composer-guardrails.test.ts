@@ -34,12 +34,14 @@ describe('checkPage', () => {
       expect(codes(checkPage(other, data))).toEqual(['structure'])
     })
 
-    it('needs the AI notice as a direct child of the root', () => {
+    it('rejects a personalisation notice: the page shows none for now', () => {
       const { messages, data, component } = modelOutput()
       const root = component('root')
-      root.children = (root.children as string[]).filter(c => c !== 'notice')
-      messages[0]!.createSurface!.components = messages[0]!.createSurface!.components.filter(c => c.id !== 'notice')
-      expect(codes(checkPage(messages, data))).toEqual(['notice-missing'])
+      const components = messages[0]!.createSurface!.components.filter(c => c.id !== 'notice')
+      components.push({ id: 'notice', component: 'PersonalizationNotice', signals: { '@path': '/personalization/signals' } })
+      messages[0]!.createSurface!.components = components
+      root.children = ['notice', ...(root.children as string[]).filter(c => c !== 'notice')]
+      expect(codes(checkPage(messages, data))).toEqual(['component'])
     })
   })
 

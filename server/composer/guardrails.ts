@@ -22,7 +22,7 @@ import { HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
 import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
 
 export type ViolationCode
-  = | 'structure' | 'notice-missing' | 'data-write' | 'component' | 'prop' | 'prop-value'
+  = | 'structure' | 'data-write' | 'component' | 'prop' | 'prop-value'
     | 'unknown-path' | 'binding-path' | 'action'
     | 'copy-chars' | 'copy-number' | 'copy-urgency' | 'copy-claim' | 'copy-url'
 
@@ -58,7 +58,7 @@ const COMPONENTS: Record<string, Record<string, Kind>> = {
   Text: { text: 'copy', variant: 'choice', weight: 'choice' },
   Icon: { name: 'choice', weight: 'choice' },
   Divider: { axis: 'choice', weight: 'choice' },
-  PersonalizationNotice: { signals: 'binding', optOut: 'action' },
+  // No PersonalizationNotice: pages show none for now (product decision, 2026-11-30).
   HotelHero: { headline: 'copy', subhead: 'copy', hotel: 'binding', asset: 'binding', mood: 'choice', cta: 'ref' },
   BookingWidget: { booking: 'binding', action: 'action' },
   RateSummary: { quote: 'binding', hotel: 'binding', booking: 'binding', action: 'action' },
@@ -81,7 +81,6 @@ export const COPY_PROPS: Record<string, string[]> = Object.fromEntries(
 
 /** Where each binding may point. `''` is the item of a template. */
 const BINDINGS: Record<string, (path: string) => boolean> = {
-  'PersonalizationNotice.signals': p => p === '/personalization/signals',
   'HotelHero.hotel': p => p === '/hotel',
   'HotelHero.asset': p => /^\/assets\/[a-z0-9_]+$/.test(p),
   'BookingWidget.booking': p => p === '/booking',
@@ -114,7 +113,6 @@ const EVENTS: Record<string, { name: string, context: Record<string, ContextRule
   'RateSummary.action': { name: 'startBooking', context: { quote: { binding: '/quote' } } },
   'OfferCard.action': { name: 'viewOffer', context: { offerId: { binding: 'id' } } },
   'RoomCard.action': { name: 'selectRoom', context: { roomId: { binding: 'id' }, booking: { binding: '/booking' }, choice: { binding: '/choice' } } },
-  'PersonalizationNotice.optOut': { name: 'optOutPersonalization', context: {} },
   'Button.action': { name: 'scrollTo', context: { section: { literal: /^[a-z][a-z_]*$/ } } }
 }
 
@@ -247,8 +245,7 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
   const byId = new Map(components.map(c => [c.id, c]))
 
   const root = byId.get('root')
-  const notice = root ? staticRefs(root).find(id => byId.get(id)?.component === 'PersonalizationNotice') : undefined
-  if (!notice) add('notice-missing', 'the AI notice (PersonalizationNotice) must be a direct child of root')
+  if (!root) add('structure', 'the page needs a root component')
 
   // Reachability from root, through static children and templates.
   const templated = new Set<string>()

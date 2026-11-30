@@ -45,7 +45,7 @@ function fromPersona(id: PersonaId): PageDataInput {
   }
 }
 
-/** A hand-written stand-in for a composed page, so it carries the AI notice. */
+/** A hand-written stand-in for a composed page, so it is marked as composed with AI. */
 function page(input: PageDataInput, copy: PageCopy): { messages: unknown[], data: PageData } {
   const data = buildPageData(input)
   data.personalization.ai = true
@@ -62,9 +62,8 @@ export function pageFromData(data: PageData, copy: PageCopy): { messages: unknow
   const main = copy.sections.filter(s => s !== 'booking' && !ASIDE.includes(s)).map(s => sectionIds[s])
   const aside = copy.sections.filter(s => ASIDE.includes(s)).map(s => sectionIds[s])
   const components: Component[] = [
-    { id: 'root', component: 'Column', children: ['notice', 'hero', ...(copy.sections.includes('booking') ? ['booking'] : []), 'layout'] },
+    { id: 'root', component: 'Column', children: ['hero', ...(copy.sections.includes('booking') ? ['booking'] : []), 'layout'] },
     { id: 'layout', component: 'BookingLayout', main, aside },
-    { id: 'notice', component: 'PersonalizationNotice', signals: at('/personalization/signals'), optOut: event('optOutPersonalization') },
     {
       id: 'hero',
       component: 'HotelHero',
@@ -96,7 +95,7 @@ export function pageFromData(data: PageData, copy: PageCopy): { messages: unknow
   // Keep only the components the page uses (sections not listed are dropped).
   // A card stays only with its grid.
   const cards: Partial<Record<PageCopy['sections'][number], string>> = { offers: 'offer_card', rooms: 'room_card', experiences: 'experience_card' }
-  const used = new Set(['root', 'layout', 'notice', 'hero', 'hero_cta', 'hero_cta_label', ...copy.sections.flatMap(s => [sectionIds[s], cards[s] ?? []].flat())])
+  const used = new Set(['root', 'layout', 'hero', 'hero_cta', 'hero_cta_label', ...copy.sections.flatMap(s => [sectionIds[s], cards[s] ?? []].flat())])
   return {
     data,
     messages: [{

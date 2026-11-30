@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MockLanguageModelV4 } from 'ai/test'
 import { ExpressDecompiler } from '@a2ui/agent'
-import { buildBrief, composePage as compose, pageBasis, type ComposeOptions } from '../../server/composer/compose'
+import { buildBrief, composePage as compose, pageBasis, systemPrompt, type ComposeOptions } from '../../server/composer/compose'
 import { checkPage } from '../../server/composer/guardrails'
 import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
@@ -205,6 +205,12 @@ describe('standardPage', () => {
     expect(components).not.toContain('ExperienceGrid')
     expect(components).not.toContain('ReviewHighlights')
     expect(components).toContain('RoomList')
+  })
+})
+
+describe('systemPrompt', () => {
+  it('asks for no personalisation notice and no opt-out, for now', () => {
+    expect(systemPrompt()).not.toMatch(/PersonalizationNotice|optOutPersonalization/)
   })
 })
 

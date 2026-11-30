@@ -6,9 +6,7 @@ import type { PageSession } from '~/a2ui/page/page-session'
 
 // The booking page. The server renders the standard page for this visitor
 // (no model call, so it is fast); in the browser the composed page streams
-// in and replaces it, unless the visitor has already started using the page
-// or chose the standard page earlier in this session.
-const OPT_OUT_KEY = 'uaibs_standard_page'
+// in and replaces it, unless the visitor has already started using the page.
 
 const persona = usePersonaQuery()
 const handoff = useBookingHandoff()
@@ -28,7 +26,7 @@ onMounted(() => window.addEventListener('scroll', markInteracted, { once: true, 
 onBeforeUnmount(() => window.removeEventListener('scroll', markInteracted))
 
 onMounted(() => {
-  if (!data.value || sessionStorage.getItem(OPT_OUT_KEY)) return
+  if (!data.value) return
   const query = persona.value.persona ? `?${new URLSearchParams({ persona: persona.value.persona })}` : ''
   stream = new EventSource(`/api/a2ui/stream${query}`)
   stream.addEventListener('a2ui', (event) => {
@@ -62,11 +60,6 @@ function onClientAction(action: ActionPayload, page: PageSession) {
       handoff.value = { quote: action.context.quote as QuoteView, ...meta }
       return navigateTo('/booking')
     }
-    case 'optOutPersonalization':
-      sessionStorage.setItem(OPT_OUT_KEY, '1')
-      closeStream()
-      if (data.value) page.show(data.value.messages)
-      return
   }
 }
 </script>
