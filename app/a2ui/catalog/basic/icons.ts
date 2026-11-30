@@ -69,3 +69,17 @@ export const BASIC_ICONS: Record<string, string> = {
 export function iconFor(name: unknown): string {
   return lookup(BASIC_ICONS, name) ?? FALLBACK_ICON
 }
+
+/** Longest custom icon path accepted, in characters. */
+export const MAX_SVG_PATH = 2000
+const PATH_DATA = /^[MLHVCSQTAZ0-9eE.,+\-\s]+$/i
+
+/**
+ * The path of a custom icon (`{ svgPath }`), if it is plain SVG path data of
+ * bounded length; otherwise none, and the fallback icon is shown. The path
+ * comes from agent output.
+ */
+export function svgPathOf(name: unknown): string | undefined {
+  const path = typeof name === 'object' && name ? (name as { svgPath?: unknown }).svgPath : undefined
+  return typeof path === 'string' && path.length <= MAX_SVG_PATH && PATH_DATA.test(path) ? path : undefined
+}

@@ -1,5 +1,6 @@
 // Mock data for the hotel network. Facts only: prices, capacity, terms and
 // image URLs live here and reach the page through tools, never through the LLM.
+import type { NetworkBrand } from '../../shared/hotel/brands'
 
 export type Board = 'RO' | 'BB' | 'HB' | 'AI'
 
@@ -15,7 +16,7 @@ export interface Hotel {
   checkInTime: string
   checkOutTime: string
   /** Legal entity operating the hotel (consent is per brand). */
-  brand: string
+  brand: NetworkBrand
   tags: string[]
   /** Monthly average max temperature, Jan..Dec (mock climate). */
   climateC: number[]

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { A2uiComponentProps } from '../types'
-import { iconFor } from './icons'
+import { iconFor, svgPathOf } from './icons'
 import { weightStyle } from './layout'
 
 const p = defineProps<A2uiComponentProps<{ name?: string | { svgPath?: string }, weight?: number }>>()
 
-const svgPath = computed(() => typeof p.props.name === 'object' ? p.props.name?.svgPath : undefined)
+const svgPath = computed(() => svgPathOf(p.props.name))
 const iconName = computed(() => iconFor(p.props.name))
 </script>
 
