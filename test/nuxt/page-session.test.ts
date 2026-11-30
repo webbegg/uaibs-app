@@ -309,11 +309,25 @@ describe('page session', () => {
       })
       try {
         await expect(session.call('selectRoom', { roomId: 'x' })).resolves.toBe('ok')
+        expect(error).toHaveBeenCalledWith('[page] no undo for selectRoom', expect.any(DOMException))
       } finally {
         vi.unstubAllGlobals()
         error.mockRestore()
       }
       expect(session.surface.value!.dataModel.get('/meta/currency')).toBe('USD')
+      expect(session.agentChange.value).toBeUndefined()
+    })
+
+    it('still fails the agent\'s call when its answer cannot be applied', async () => {
+      const unknownSurface = { version: '1.0', updateDataModel: { surfaceId: 'other', path: '/x', value: 1 } }
+      const { session } = setup({ post: async () => ({ handled: true, messages: [unknownSurface] }) })
+      session.show(standard())
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await expect(session.call('selectRoom', {})).rejects.toThrow('selectRoom could not be applied')
+      } finally {
+        error.mockRestore()
+      }
       expect(session.agentChange.value).toBeUndefined()
     })
 
