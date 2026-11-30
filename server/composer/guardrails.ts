@@ -116,6 +116,9 @@ const EVENTS: Record<string, { name: string, context: Record<string, ContextRule
   'Button.action': { name: 'scrollTo', context: { section: { literal: /^[a-z][a-z_]*$/ } } }
 }
 
+/** Every event a composed page can fire. */
+export const PAGE_EVENT_NAMES: readonly string[] = [...new Set(Object.values(EVENTS).map(e => e.name))]
+
 // --- Copy -------------------------------------------------------------------
 
 // Matched against lower-case text without accents or invisible characters.
