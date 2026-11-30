@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
-import { getPersona, pickPersonaId, type Persona } from '../mocks/personas'
+import { getPersona } from '../mocks/personas'
+import { PROFILE_COOKIE, resolveProfile, type ActivePersona } from '../personalization/custom-profile'
 import type { PersonalizationInput } from '../../shared/profile/schema'
 
 export const PERSONA_COOKIE = 'uaibs_persona'
@@ -15,13 +16,17 @@ export function profileForEvent(event: H3Event): PersonalizationInput {
 
 /**
  * The demo persona for this request: `?persona=` (remembered in a cookie),
- * then the cookie, then cold start. With the switcher off, always cold start:
- * no query or cookie can pick a mock profile in a real deployment.
+ * then a custom profile from the audience panel, then the persona cookie,
+ * then cold start. With the switcher off, always cold start: no query or
+ * cookie can pick a mock or custom profile in a real deployment.
  */
-export function personaForEvent(event: H3Event): Persona {
+export function personaForEvent(event: H3Event): ActivePersona {
   if (!useRuntimeConfig(event).public.personaSwitcher) return getPersona('cold-start')
   const query = getQuery(event).persona
-  const id = pickPersonaId({ query, cookie: getCookie(event, PERSONA_COOKIE) })
-  if (query !== undefined) setCookie(event, PERSONA_COOKIE, id, { path: '/', sameSite: 'lax', httpOnly: false })
-  return getPersona(id)
+  const persona = resolveProfile({ query, personaCookie: getCookie(event, PERSONA_COOKIE), profileCookie: getCookie(event, PROFILE_COOKIE) })
+  if (query !== undefined) {
+    setCookie(event, PERSONA_COOKIE, persona.id, { path: '/', sameSite: 'lax', httpOnly: false })
+    deleteCookie(event, PROFILE_COOKIE, { path: '/' })
+  }
+  return persona
 }

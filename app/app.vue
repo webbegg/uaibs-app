@@ -40,10 +40,6 @@ const year = new Date().getFullYear()
           <AppLogo />
         </NuxtLink>
       </template>
-
-      <template #right>
-        <PersonaSwitcher v-if="$config.public.personaSwitcher" />
-      </template>
     </UHeader>
 
     <UMain>
@@ -56,5 +52,8 @@ const year = new Date().getFullYear()
         <p>UAI Booking System</p>
       </UContainer>
     </footer>
+
+    <!-- Demo only: who the page targets, and pick or build the visitor profile. -->
+    <AudiencePanel v-if="$config.public.personaSwitcher" />
   </UApp>
 </template>
