@@ -27,6 +27,7 @@ const hasAside = computed(() => (p.props.aside ?? []).length > 0)
     </div>
     <aside
       v-if="hasAside"
+      data-dock-match
       class="flex flex-col gap-4 lg:sticky lg:top-20"
     >
       <component
