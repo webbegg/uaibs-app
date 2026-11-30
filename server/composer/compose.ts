@@ -56,7 +56,7 @@ export interface ComposeOptions {
    * Asked once before composing (up to `maxAttempts` model calls plus their
    * policy checks). False serves the standard page: the rate limit.
    */
-  allowModelCall?: () => boolean | Promise<boolean>
+  allowModelCall?: () => boolean
   /**
    * Concurrent misses with the same brief share one composition: one rate
    * limit check and one set of model calls.
@@ -235,8 +235,7 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
   const reuse = (messages: unknown[]): ComposeResult | undefined => checkPage(messages, data).length
     ? undefined
     : { ...withData(messages, data), intent, source: 'model', cached: true, attempts: [] }
-  // A store that fails is a miss: the visitor still gets a page.
-  const hit = await cache?.get(key).catch(storeFailed('cache read'))
+  const hit = cache?.get(key)
   const cached = hit && reuse(hit)
   if (cached) return cached
 
@@ -253,11 +252,6 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
   if (!outcome.messages) return fallback(outcome.reason ?? 'invalid', shared ? [] : outcome.attempts)
   if (shared) return reuse(outcome.messages) ?? fallback('invalid', [])
   return { ...withData(outcome.messages, data), intent, source: 'model', cached: false, attempts: outcome.attempts }
-}
-
-const storeFailed = (what: string) => (err: unknown) => {
-  console.warn(`[composer] ${what} failed`, err)
-  return undefined
 }
 
 /** The composition, or 'aborted' as soon as this visitor leaves (a shared one goes on for the others). */
@@ -280,9 +274,7 @@ async function composeFresh(
 ): Promise<Composition> {
   const { maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS, cache } = options
   const fallback = (reason: FallbackReason, attempts: ComposeAttempt[]): Composition => ({ reason, attempts })
-  // Fail closed: if the limit cannot be checked, no model call.
-  const allowed = !options.allowModelCall || await Promise.resolve().then(options.allowModelCall).catch(() => (storeFailed('rate limit')(undefined), false))
-  if (!allowed) return fallback('rate-limited', [])
+  if (options.allowModelCall && !options.allowModelCall()) return fallback('rate-limited', [])
 
   const policy = options.policy ?? modelPolicyCheck(model)
   const conversation: ModelMessage[] = [{ role: 'user', content: brief }]
@@ -317,7 +309,7 @@ async function composeFresh(
     }
     attempts.push({ problems })
     if (!problems.length) {
-      await cache?.set(key, messages).catch(storeFailed('cache write'))
+      cache?.set(key, messages)
       return { messages, attempts }
     }
     conversation.push(
