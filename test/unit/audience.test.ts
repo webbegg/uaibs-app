@@ -56,6 +56,23 @@ describe('describeAudience', () => {
     expect(report.targeting).toBeLessThan(withConsent.targeting)
   })
 
+  it('network signals the consent does not cover (brands, cross-brand) are listed as not used', () => {
+    const uncovered = input('business-madrid')
+    uncovered.network!.consent.brands = ['UAI Resorts S.L.']
+    const report = describeAudience(uncovered)
+    expect(report.signals.filter(s => s.source === 'network' && s.id !== 'network.consent').every(s => !s.used)).toBe(true)
+    expect(dim(report, 'hotel').value).toBeNull()
+
+    const oneBrand = input('business-madrid')
+    oneBrand.network!.history.push({ hotelId: 'uai-costabrava-spa', type: 'booking', checkIn: '2026-08-01', nights: 3, party: { adults: 2, children: 0 } })
+    oneBrand.network!.consent.crossSite = false
+    const signals = describeAudience(oneBrand).signals
+    const used = (id: string) => signals.find(s => s.id === id)?.used
+    expect(signals.find(s => s.id === 'network.history')).toMatchObject({ used: true, value: '3 at uai-madrid-ifema, uai-sevilla-centro' })
+    expect([used('network.tripPurpose'), used('network.loyalty'), used('network.interests')]).toEqual([false, false, false])
+    expect(dim(describeAudience(oneBrand), 'loyalty').value).toBeNull()
+  })
+
   it('French couple: viewing the adults-only spa suite points to a couple', () => {
     const report = describeAudience(input('couple-fr'))
     expect(dim(report, 'tripType').value).toBe('couple')

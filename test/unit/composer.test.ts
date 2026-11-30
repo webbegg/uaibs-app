@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MockLanguageModelV4 } from 'ai/test'
 import { ExpressDecompiler } from '@a2ui/agent'
-import { buildBrief, composePage as compose, type ComposeOptions } from '../../server/composer/compose'
+import { buildBrief, composePage as compose, pageBasis, type ComposeOptions } from '../../server/composer/compose'
 import { checkPage } from '../../server/composer/guardrails'
 import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
@@ -227,5 +227,24 @@ describe('buildBrief', () => {
     const data = buildPageData({ hotelId: intent.hotelId, locale: i.ctx.locale, stay: intent.stay, signals: [] })
     const brief = buildBrief(i, intent, data)
     expect(brief).not.toMatch(/previous stays|network/i)
+  })
+
+  // The prompt is the same as for a visitor with no network profile at all.
+  const briefOf = (i: ReturnType<typeof input>) => {
+    const { intent, data } = pageBasis(i)
+    return buildBrief(i, intent, data)
+  }
+  const withoutNetwork = (i: ReturnType<typeof input>) => {
+    const { network: _network, ...rest } = i
+    return rest
+  }
+
+  it.each([
+    ['personalisation consent is off', (i: ReturnType<typeof input>) => { i.network!.consent.personalization = false }],
+    ['the consent covers none of the brands of the past stays', (i: ReturnType<typeof input>) => { i.network!.consent.brands = ['UAI Resorts S.L.'] }]
+  ])('the prompt carries no network signal when %s', (_, change) => {
+    const i = input('business-madrid')
+    change(i)
+    expect(briefOf(i)).toBe(briefOf(withoutNetwork(i)))
   })
 })

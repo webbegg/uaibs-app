@@ -34,6 +34,30 @@ describe('inferIntent', () => {
     expect(intent.reasons).toEqual([])
   })
 
+  it('ignores past stays at hotels of brands the consent does not cover', () => {
+    const resortsOnly = input('business-madrid')
+    // Madrid and Sevilla are UAI Urban Hotels S.A.
+    resortsOnly.network!.consent.brands = ['UAI Resorts S.L.']
+    const intent = inferIntent(resortsOnly)
+    expect(intent.tiers).not.toContain('network')
+    expect(intent.segment).toBe('neutral')
+  })
+
+  it('without cross-brand consent, uses the stays of one brand and no network-wide inferences', () => {
+    const i = input('business-madrid')
+    // A stay at a UAI Resorts S.L. hotel, next to three at UAI Urban Hotels S.A.
+    i.network!.history.push({ hotelId: 'uai-costabrava-spa', type: 'booking', checkIn: '2026-08-01', nights: 3, party: { adults: 2, children: 0 } })
+    expect(inferIntent(i).reasons).toEqual([{ code: 'network', count: 4 }])
+
+    i.network!.consent.crossSite = false
+    const intent = inferIntent(i)
+    expect(intent.hotelId).toBe('uai-madrid-ifema')
+    expect(intent.reasons).toEqual([{ code: 'network', count: 3 }])
+    // The trip purpose and lead time span the network: the segment comes from the hotel, and no stay is guessed.
+    expect(intent.segment).toBe('business')
+    expect(intent.stay).toBeUndefined()
+  })
+
   it('French couple: viewed the spa suite → couple at the spa hotel, no stay yet', () => {
     const intent = inferIntent(input('couple-fr'))
     expect(intent.segment).toBe('couple')

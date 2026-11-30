@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DRAFT_TEMPLATES, draftFromInput, inputFromDraft } from '../../shared/profile/draft'
+import { DRAFT_TEMPLATES, draftFromInput, inputFromDraft, NETWORK_BRANDS } from '../../shared/profile/draft'
+import { HOTELS } from '../../server/mocks/network'
 import { personalizationInputSchema } from '../../shared/profile/schema'
 import { describeAudience } from '../../server/personalization/audience'
 import { getPersona, PERSONA_IDS } from '../../server/mocks/personas'
@@ -37,6 +38,10 @@ describe('profile draft (audience panel builder)', () => {
     const input = inputFromDraft(draft)
     expect(input.network?.consent.personalization).toBe(false)
     expect(dims(input).loyalty).toBeNull()
+  })
+
+  it('a custom profile\'s consent names every brand of the network', () => {
+    expect([...NETWORK_BRANDS].sort()).toEqual([...new Set(HOTELS.map(h => h.brand))].sort())
   })
 
   it('ships valid templates for audiences the personas do not cover', () => {
