@@ -35,6 +35,7 @@ const year = new Date().getFullYear()
         <NuxtLink
           to="/"
           aria-label="UAI Hotels, home"
+          data-header-start
           class="focus-visible:outline-3 outline-primary/25 rounded-md"
         >
           <AppLogo />

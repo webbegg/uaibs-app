@@ -16,7 +16,7 @@ const p = defineProps<A2uiComponentProps<{
   action?: NodeAction
 }>>()
 
-const { t, shortDate } = useHotelMeta()
+const { t, shortDate, locale } = useHotelMeta()
 const AGES = Array.from({ length: 18 }, (_, age) => ({ label: String(age), value: age }))
 const minDate = today(getLocalTimeZone())
 
@@ -33,6 +33,19 @@ const datesLabel = computed(() => {
   if (!checkIn) return t('anyDates')
   if (!checkOut || invalid.value) return shortDate(checkIn)
   return `${shortDate(checkIn)} – ${shortDate(checkOut)} · ${t('nights', { n: nights.value })}`
+})
+
+// Shorter labels for the one-row stuck bar on phones (the aria-labels keep the full text).
+const datesShort = computed(() => {
+  const { checkIn, checkOut } = booking.value
+  if (!checkIn || !checkOut || invalid.value) return datesLabel.value
+  const at = (iso: string) => new Date(`${iso}T00:00:00Z`)
+  // A range like "2–9 Aug", localised ("2.–9. Aug." in German).
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(at(checkIn), at(checkOut))
+})
+const guestsShort = computed(() => {
+  const { adults, children } = booking.value
+  return children.length ? `${adults} + ${children.length}` : String(adults)
 })
 
 const guestsLabel = computed(() => {
@@ -60,6 +73,56 @@ function write(next: BookingView) {
   draft.value = next
 }
 
+// Sticky on scroll: the bar moves into the header row, right of the logo
+// (the element marked data-header-start), and takes the width left there.
+// Over the last STICK_RANGE px before its sticky line it compacts and slides
+// right, driven by the scroll position (no timed animation). Its lost height
+// goes into margin-bottom, so the content below never moves while it shrinks.
+const STICK_RANGE = 120
+const LOGO_GAP = 12
+const bar = ref<HTMLFormElement>()
+let fullHeight = 0
+let frame = 0
+
+function measure() {
+  const el = bar.value
+  if (!el) return
+  el.style.setProperty('--stuck', '0')
+  delete el.dataset.stuck
+  el.style.marginBottom = ''
+  fullHeight = el.offsetHeight
+  const logo = document.querySelector('[data-header-start]')?.getBoundingClientRect()
+  const shift = logo ? Math.max(0, logo.right + LOGO_GAP - el.getBoundingClientRect().left) : 0
+  el.style.setProperty('--shift', `${shift}px`)
+  follow()
+}
+
+function follow() {
+  frame = 0
+  const el = bar.value
+  if (!el) return
+  const line = parseFloat(getComputedStyle(el).top) || 0
+  const stuck = Math.min(1, Math.max(0, 1 - (el.getBoundingClientRect().top - line) / STICK_RANGE))
+  el.style.setProperty('--stuck', stuck.toFixed(3))
+  if (stuck >= 1) el.dataset.stuck = ''
+  else delete el.dataset.stuck
+  el.style.marginBottom = `${fullHeight - el.offsetHeight}px`
+}
+
+const onScroll = () => {
+  frame ||= requestAnimationFrame(follow)
+}
+onMounted(() => {
+  measure()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', measure, { passive: true })
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', measure)
+})
+
 function search() {
   if (invalid.value) return
   p.props.setBooking?.(copyOf(draft.value))
@@ -73,14 +136,17 @@ function search() {
 
 <template>
   <form
+    ref="bar"
     v-bind="a11y"
-    class="surface-raised grid grid-cols-1 items-stretch gap-1 p-1.5 sm:grid-cols-[1.4fr_1fr_auto]"
+    data-part="bar"
+    class="surface-raised sticky top-[calc((var(--ui-header-height)-2.625rem)/2)] z-[60] grid grid-cols-1 items-stretch gap-1 sm:grid-cols-[1.4fr_1fr_auto]"
     @submit.prevent="search"
   >
     <UPopover :content="{ align: 'start' }">
       <button
         type="button"
-        class="flex items-center gap-3 rounded-md px-3 py-2 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary"
+        data-part="field"
+        class="flex min-w-0 items-center gap-3 rounded-md px-3 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary"
         :aria-label="`${t('selectDates')}: ${datesLabel}`"
       >
         <UIcon
@@ -92,8 +158,13 @@ function search() {
           <span
             class="block truncate font-medium"
             :class="invalid && 'text-error'"
+          ><span
+            data-part="long"
             data-testid="dates"
-          >{{ datesLabel }}</span>
+          >{{ datesLabel }}</span><span
+            data-part="short"
+            aria-hidden="true"
+          >{{ datesShort }}</span></span>
         </span>
       </button>
       <template #content>
@@ -110,7 +181,8 @@ function search() {
     <UPopover :content="{ align: 'start' }">
       <button
         type="button"
-        class="flex items-center gap-3 rounded-md px-3 py-2 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary sm:border-s sm:border-default sm:rounded-s-none"
+        data-part="field guests"
+        class="flex min-w-0 items-center gap-3 rounded-md px-3 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary sm:border-s sm:border-default sm:rounded-s-none"
         :aria-label="`${t('guests')}: ${guestsLabel}`"
       >
         <UIcon
@@ -121,8 +193,13 @@ function search() {
           <span class="eyebrow block">{{ t('guests') }}</span>
           <span
             class="block truncate font-medium"
+          ><span
+            data-part="long"
             data-testid="guests"
-          >{{ guestsLabel }}</span>
+          >{{ guestsLabel }}</span><span
+            data-part="short"
+            aria-hidden="true"
+          >{{ guestsShort }}</span></span>
         </span>
       </button>
       <template #content>
@@ -178,8 +255,76 @@ function search() {
       size="xl"
       icon="i-lucide-search"
       :label="t('search')"
+      data-part="submit"
       class="justify-center px-6"
       :disabled="!p.props.action || invalid"
     />
   </form>
 </template>
+
+<style scoped>
+/* --stuck runs 0 (inline) to 1 (stuck under the header), set from the scroll. */
+/* Slides right of the logo as it rises; the width shrinks with it. */
+[data-part="bar"] {
+  padding: calc(0.375rem - 0.125rem * var(--stuck, 0));
+  margin-inline-start: calc(var(--shift, 0px) * var(--stuck, 0));
+}
+
+[data-part~="field"] {
+  padding-block: calc(0.5rem - 0.3rem * var(--stuck, 0));
+}
+
+[data-part~="field"] .eyebrow {
+  overflow: hidden;
+  max-height: calc(1.1rem * (1 - var(--stuck, 0)));
+  opacity: calc(1 - 1.6 * var(--stuck, 0));
+}
+
+[data-part="submit"] {
+  padding-block: calc(0.5rem - 0.25rem * var(--stuck, 0));
+}
+
+[data-part="short"] {
+  display: none;
+}
+
+/* Phones: three stacked rows inline, one row (short labels, icon-only
+   Search) once stuck. */
+@media (width < 40rem) {
+  [data-stuck] [data-part="short"] {
+    display: inline;
+  }
+
+  [data-stuck] [data-part="long"] {
+    display: none;
+  }
+
+  [data-stuck] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  [data-stuck] [data-part~="guests"] {
+    border-inline-start: 1px solid var(--ui-border);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  [data-stuck] [data-part~="field"] {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  /* Field icons go: the row beside the logo is narrow. */
+  [data-stuck] [data-part~="field"] > :first-child {
+    display: none;
+  }
+
+  [data-stuck] [data-part="submit"] {
+    padding-inline: 0.625rem;
+  }
+
+  [data-stuck] [data-part="submit"] :deep([data-slot="label"]) {
+    display: none;
+  }
+}
+</style>

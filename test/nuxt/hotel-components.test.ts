@@ -149,6 +149,11 @@ describe('hotel components', () => {
     const bar = w.find('[data-a2ui-type="BookingWidget"]')
     expect(bar.find('[data-testid="dates"]').text()).toMatch(/2\. Aug\. – .*9\. Aug\. · 7 Nächte/)
     expect(bar.find('[data-testid="guests"]').text()).toBe('2 Erwachsene, 2 Kinder')
+    // Short forms for the stuck one-row bar on phones (hidden from assistive tech).
+    const short = bar.findAll('[data-part="short"]').map(s => s.text())
+    expect(short[0]).toMatch(/^2\.\s?–\s?9\. Aug\.$/)
+    expect(short[1]).toBe('2 + 2')
+    expect(bar.attributes('class')).toContain('sticky')
     await bar.trigger('submit')
     await flushPromises()
     expect(actions.map(a => a.name)).toEqual(['searchAvailability'])
