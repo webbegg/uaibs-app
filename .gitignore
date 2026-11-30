@@ -18,6 +18,9 @@ logs
 .fleet
 .idea
 
+# Local agent tooling (gentle-ai skill registry)
+.atl/
+
 # Local env files
 .env
 .env.*
