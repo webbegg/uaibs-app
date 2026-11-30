@@ -139,7 +139,7 @@ export const LocalInfoApi = {
 export const PersonalizationNoticeApi = {
   name: 'PersonalizationNotice',
   schema: z.object({
-    signals: bound('Required on every personalised page. Bind to `/personalization/signals`.'),
+    signals: bound('Why the visitor sees this page. Bind to `/personalization/signals`.'),
     optOut: action('Event `optOutPersonalization`: shows the standard page.').optional()
   }).strict()
 } satisfies ComponentApi

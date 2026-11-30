@@ -11,7 +11,8 @@
 //   hotel are used.
 // The network-wide inferences (trip purpose, lead time, interests, board)
 // and the network loyalty tier were drawn from all the stays, so they are
-// used only with cross-brand consent that covers every stay's brand.
+// used only with cross-brand consent that covers every stay's brand, and
+// only when there are stays (nothing shows whose data they came from).
 //
 // A mocked consent model, pending legal review before production.
 import type { NetworkProfile } from '../../shared/profile/schema'
@@ -39,7 +40,7 @@ export function consentedNetwork(network: NetworkProfile | undefined): NetworkPr
     return brand !== undefined && consent.brands.includes(brand)
   })
   const { inferred: _inferred, loyaltyTier: _loyaltyTier, ...rest } = network
-  if (consent.crossSite) return covered.length === network.history.length ? network : { ...rest, history: covered }
+  if (consent.crossSite) return covered.length && covered.length === network.history.length ? network : { ...rest, history: covered }
   const anchor = brandOf(mode(covered.map(h => h.hotelId)) ?? '')
   return { ...rest, history: covered.filter(h => brandOf(h.hotelId) === anchor) }
 }
