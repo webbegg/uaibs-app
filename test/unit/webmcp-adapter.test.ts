@@ -52,6 +52,15 @@ describe('WebMCP adapter', () => {
     expect(activity).toEqual([true, false, true, false])
   })
 
+  it('still registers the tools when the browser has no usable toolactivated event', async () => {
+    const { mc, tools } = fakeContext()
+    mc.addEventListener = () => {
+      throw new TypeError('options not supported')
+    }
+    await registerTools(mc, [SPEC], { run: async () => ({}), signal: new AbortController().signal })
+    expect(tools).toHaveLength(1)
+  })
+
   it('shows activity when the browser says a tool was activated', async () => {
     const { mc, listeners } = fakeContext()
     const activity: boolean[] = []

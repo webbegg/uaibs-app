@@ -57,7 +57,12 @@ export interface RegisterOptions {
 }
 
 export async function registerTools(mc: ModelContext, specs: ToolSpec[], { run, signal, onActivity }: RegisterOptions): Promise<void> {
-  mc.addEventListener?.('toolactivated', () => onActivity?.(true), { signal })
+  try {
+    mc.addEventListener?.('toolactivated', () => onActivity?.(true), { signal })
+  } catch (err) {
+    // Only the indicator depends on it: the tools are registered anyway.
+    console.warn('[webmcp] toolactivated is not available', err)
+  }
   await Promise.all(specs.map(spec => mc.registerTool({
     name: toolName(spec.name),
     title: toolTitle(spec.name),

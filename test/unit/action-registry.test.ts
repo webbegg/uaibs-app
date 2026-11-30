@@ -52,7 +52,8 @@ describe('booking actions', () => {
   it('offers the search and the room choice, with consistent hints', () => {
     const tools = BOOKING_ACTIONS.describe()
     expect(tools.map(t => t.name)).toEqual(['searchAvailability', 'selectRoom'])
-    expect(tools.find(t => t.name === 'searchAvailability')!.annotations.readOnlyHint).toBe(true)
+    // Neither is read-only: a search replaces the rate the visitor picked, so an agent should not run it unasked.
+    expect(tools.map(t => t.annotations)).toEqual(tools.map(() => ({ readOnlyHint: false, consequentialHint: false, untrustedContentHint: false })))
     for (const t of tools) expect(t.description.length).toBeGreaterThan(20)
   })
 

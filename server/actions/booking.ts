@@ -38,7 +38,8 @@ const search = defineAction({
   name: 'searchAvailability',
   description: 'Searches this hotel for a stay (dates and guests). Shows the rooms, offers and price on the page, and returns them. Prices are the real rates, taxes included.',
   input: z.object({ booking: bookingSchema }),
-  readOnly: true,
+  // Not read-only: a new search replaces the room and rate the visitor picked.
+  readOnly: false,
   run: ({ booking }, { basis: { input, intent } }) => {
     const data = tool(() => buildPageData({
       hotelId: intent.hotelId,

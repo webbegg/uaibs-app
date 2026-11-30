@@ -210,6 +210,25 @@ describe('page session', () => {
       answers[0]!.resolve({ handled: true, messages: [quoteUpdate('A')] })
       await expect(first).rejects.toThrow(/outdated/)
     })
+
+    it('settle when the page is replaced, and resolve once the page is updated even if a listener throws', async () => {
+      const answer = deferred<ActionResponse>()
+      const replaced = setup({ post: () => answer.promise })
+      replaced.session.show(standard())
+      const pending = replaced.session.call('selectRoom', {})
+      replaced.session.show(standard())
+      answer.resolve({ handled: true, messages: [] })
+      await expect(pending).rejects.toThrow(/outdated/)
+
+      const { session } = setup({
+        post: async () => ({ handled: true, messages: [quoteUpdate('Agent')], output: 'ok' }),
+        onApplied: () => {
+          throw new Error('listener')
+        }
+      })
+      session.show(standard())
+      await expect(session.call('selectRoom', {})).resolves.toBe('ok')
+    })
   })
 
   it('refuses messages without a page surface, keeping the current page', () => {

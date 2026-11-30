@@ -100,8 +100,9 @@ export function createPageSession(options: PageSessionOptions): PageSession {
         return options.onClientAction(action)
       }
       owner.processMessages(result.value.messages as never)
-      options.onApplied?.(action)
+      // The page is updated: the agent's call succeeded, whatever a listener does next.
       reply?.resolve(result.value.output)
+      options.onApplied?.(action)
     }).catch((err: unknown) => {
       reply?.reject(new Error(`${action.name} could not be applied`))
       console.error(`[page] answer to ${action.name} could not be applied`, err)
