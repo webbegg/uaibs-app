@@ -44,6 +44,12 @@ pnpm lint
 pnpm typecheck
 ```
 
+The agent benchmark (`test/eval/agent-benchmark.eval.ts`, part of `pnpm eval`)
+has one model book the same room through the page's WebMCP tools and through
+the accessibility tree, and reports success, tool calls, tokens and time. It
+needs a Chromium: run `pnpm exec playwright-core install chromium` once, or set
+`BENCH_CHROME` to a Chrome binary.
+
 ## Layout
 
 | Path | What |
