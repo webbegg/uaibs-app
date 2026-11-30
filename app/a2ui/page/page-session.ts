@@ -32,8 +32,18 @@ export interface PageSessionOptions {
   onApplied?: (action: ActionPayload) => void
 }
 
+/** The last change the visitor's agent made to the page, until the visitor or a newer action moves on. */
+export interface AgentChange {
+  /** The action the agent ran, e.g. `selectRoom`. */
+  action: string
+  /** Puts back what the page showed before; false if it is too late. */
+  undo: () => boolean
+}
+
 export interface PageSession {
   surface: Readonly<ShallowRef<SurfaceModel | undefined>>
+  /** What the agent changed last, while it can still be undone. */
+  agentChange: Readonly<ShallowRef<AgentChange | undefined>>
   /** Shows a page (A2UI messages), replacing the current one. */
   show: (messages: unknown[]) => void
   /** Swaps in a composed page, unless the visitor has acted on this one. */
@@ -55,6 +65,28 @@ function serverMessage(err: unknown): string | undefined {
   return typeof message === 'string' ? message : undefined
 }
 
+interface DataUpdate { version: string, updateDataModel: { surfaceId: string, path: string, value?: unknown } }
+
+const isPageUpdate = (m: unknown): m is DataUpdate =>
+  (m as Partial<DataUpdate> | null)?.updateDataModel?.surfaceId === PAGE_SURFACE_ID
+  && typeof (m as DataUpdate).updateDataModel.path === 'string'
+
+/**
+ * The messages that put back what `updates` will overwrite, newest first so
+ * nested paths unwind in order; none if an update is not a page data update.
+ */
+function inverseOf(page: SurfaceModel, updates: unknown[]): DataUpdate[] | undefined {
+  if (!updates.every(isPageUpdate)) return undefined
+  return updates.map(({ updateDataModel: { path } }) => {
+    // Writing `/a/b` creates a missing `/a`: undo removes `/a`, not just `/a/b`.
+    const parts = path.split('/').filter(Boolean)
+    const created = parts.findIndex((_, i) => page.dataModel.get(`/${parts.slice(0, i + 1).join('/')}`) === undefined)
+    if (created >= 0) path = `/${parts.slice(0, created + 1).join('/')}`
+    const before = page.dataModel.get(path)
+    return { version: '1.0', updateDataModel: { surfaceId: PAGE_SURFACE_ID, path, ...(before === undefined ? {} : { value: structuredClone(before) }) } }
+  }).reverse()
+}
+
 /**
  * One booking page in the browser: its A2UI processor, the swap from the
  * standard page to the composed one, and the round trip of actions. Answers
@@ -64,6 +96,7 @@ function serverMessage(err: unknown): string | undefined {
  */
 export function createPageSession(options: PageSessionOptions): PageSession {
   const surface = shallowRef<SurfaceModel>()
+  const agentChange = shallowRef<AgentChange>()
   let processor: MessageProcessor | undefined
   let interacted = false
   let seq = 0
@@ -80,6 +113,8 @@ export function createPageSession(options: PageSessionOptions): PageSession {
   function handle(owner: MessageProcessor, action: ActionPayload, reply?: Reply): void | Promise<void> {
     interacted = true
     if (CLIENT_EVENTS.has(action.name)) return options.onClientAction(action)
+    // Any newer action moves on from the agent's last change.
+    agentChange.value = undefined
     const mine = ++seq
     lastSeq.set(action.name, mine)
     const current = () => processor === owner
@@ -99,7 +134,20 @@ export function createPageSession(options: PageSessionOptions): PageSession {
         if (reply) return reply.reject(new Error(`${action.name} is not available to agents`))
         return options.onClientAction(action)
       }
+      const inverse = reply ? inverseOf(owner.getSurface(PAGE_SURFACE_ID)!, result.value.messages) : undefined
       owner.processMessages(result.value.messages as never)
+      if (inverse?.length && mine === seq) {
+        const change: AgentChange = {
+          action: action.name,
+          undo() {
+            if (agentChange.value !== change || processor !== owner) return false
+            agentChange.value = undefined
+            owner.processMessages(inverse as never)
+            return true
+          }
+        }
+        agentChange.value = change
+      }
       // The page is updated: the agent's call succeeded, whatever a listener does next.
       reply?.resolve(result.value.output)
       options.onApplied?.(action)
@@ -120,11 +168,13 @@ export function createPageSession(options: PageSessionOptions): PageSession {
     }
     processor?.dispose()
     processor = next
+    agentChange.value = undefined
     surface.value = page
   }
 
   return {
     surface,
+    agentChange,
     show,
     offer(messages) {
       if (interacted) return false
@@ -144,6 +194,7 @@ export function createPageSession(options: PageSessionOptions): PageSession {
     dispose() {
       processor?.dispose()
       processor = undefined
+      agentChange.value = undefined
       surface.value = undefined
     }
   }

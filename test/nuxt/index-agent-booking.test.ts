@@ -13,7 +13,8 @@ const INPUT = { roomId: QUOTE.roomId, booking: QUOTE.stay }
 
 registerEndpoint('/api/a2ui/page', () => ({ messages: PERSONA_SURFACES['family-de']().messages }))
 registerEndpoint('/api/a2ui/tools', () => BOOKING_ACTIONS.describe())
-registerEndpoint('/api/a2ui/action', { method: 'POST', handler: () => ({ handled: true, messages: [], output: { quote: QUOTE } }) })
+const AGENT_ROOM = 'Agent Pick Suite'
+registerEndpoint('/api/a2ui/action', { method: 'POST', handler: () => ({ handled: true, messages: [{ version: '1.0', updateDataModel: { surfaceId: 'page', path: '/quote', value: { ...QUOTE, roomName: AGENT_ROOM } } }], output: { quote: QUOTE } }) })
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateTo)
@@ -87,5 +88,22 @@ describe('booking page: start_booking from the visitor\'s agent', () => {
     page.unmount()
     expect(await settled(open)).toEqual({ e: 'the visitor declined the booking' })
     expect(navigateTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('booking page: what the visitor\'s agent changed', () => {
+  it('can be undone by the visitor with one click', async () => {
+    const page = await mountPage()
+    const quote = async () => (await tools.get('get_page_context')!.execute({}) as { quote?: { roomName: string } }).quote
+    const before = await quote()
+    expect(part('agent-undo')).toBeNull()
+    await tools.get('select_room')!.execute(INPUT)
+    await tick()
+    expect((await quote())?.roomName).toBe(AGENT_ROOM)
+    part('agent-undo')!.click()
+    await tick()
+    expect(await quote()).toEqual(before)
+    expect(part('agent-undo')).toBeNull()
+    page.unmount()
   })
 })

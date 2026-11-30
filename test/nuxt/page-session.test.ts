@@ -229,6 +229,47 @@ describe('page session', () => {
       session.show(standard())
       await expect(session.call('selectRoom', {})).resolves.toBe('ok')
     })
+
+    it('can be undone by the visitor, restoring what the page showed before', async () => {
+      const { session } = setup({ post: async () => ({ handled: true, messages: [quoteUpdate('Agent room'), { version: '1.0', updateDataModel: { surfaceId: 'page', path: '/choice' } }] }) })
+      session.show(standard())
+      const model = session.surface.value!.dataModel
+      const before = { quote: structuredClone(model.get('/quote')), choice: structuredClone(model.get('/choice')) }
+      expect(session.agentChange.value).toBeUndefined()
+      await session.call('selectRoom', { roomId: 'x' })
+      expect(session.agentChange.value?.action).toBe('selectRoom')
+      expect(model.get('/quote/roomName')).toBe('Agent room')
+
+      expect(session.agentChange.value!.undo()).toBe(true)
+      expect(model.get('/quote')).toEqual(before.quote)
+      expect(model.get('/choice')).toEqual(before.choice)
+      expect(session.agentChange.value).toBeUndefined()
+    })
+
+    it('cannot be undone once the visitor acted after it, or the page changed', async () => {
+      const { session, fire } = setup({ post: async () => ({ handled: true, messages: [quoteUpdate('Agent room')] }) })
+      session.show(standard())
+      await session.call('selectRoom', { roomId: 'x' })
+      const change = session.agentChange.value!
+      await fire('selectRoom', { roomId: 'y' })
+      await flush()
+      expect(session.agentChange.value).toBeUndefined()
+      expect(change.undo()).toBe(false)
+
+      await session.call('selectRoom', { roomId: 'x' })
+      const stale = session.agentChange.value!
+      session.show(standard())
+      expect(session.agentChange.value).toBeUndefined()
+      expect(stale.undo()).toBe(false)
+    })
+
+    it('a click alone offers no undo', async () => {
+      const { session, fire } = setup()
+      session.show(standard())
+      await fire('selectRoom', { roomId: 'x' })
+      await flush()
+      expect(session.agentChange.value).toBeUndefined()
+    })
   })
 
   it('refuses messages without a page surface, keeping the current page', () => {
