@@ -2,6 +2,7 @@
 // edits, and its mapping to and from PersonalizationInput. A draft keeps what
 // a person can reason about (a search, a party, N past stays); the mapping
 // fills in the rest. Demo only: every profile built here is fictitious.
+import { NETWORK_BRANDS } from '../hotel/brands'
 import type { NetworkProfile, PersonalizationInput, SessionSignals, VisitContext } from './schema'
 
 type ReferrerKind = NonNullable<VisitContext['referrer']>['kind']
@@ -37,9 +38,6 @@ export interface ProfileDraft {
     interests: string[]
   }
 }
-
-/** The legal entities of the mock network; a custom profile's consent covers them all. */
-export const NETWORK_BRANDS = ['UAI Resorts S.L.', 'UAI Urban Hotels S.A.']
 
 const DAY_MS = 86_400_000
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)

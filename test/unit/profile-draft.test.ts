@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DRAFT_TEMPLATES, draftFromInput, inputFromDraft, NETWORK_BRANDS } from '../../shared/profile/draft'
+import { DRAFT_TEMPLATES, draftFromInput, inputFromDraft } from '../../shared/profile/draft'
+import { NETWORK_BRANDS } from '../../shared/hotel/brands'
 import { HOTELS } from '../../server/mocks/network'
 import { personalizationInputSchema } from '../../shared/profile/schema'
 import { describeAudience } from '../../server/personalization/audience'
