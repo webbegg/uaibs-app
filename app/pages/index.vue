@@ -4,7 +4,6 @@ import type { QuoteView } from '#shared/hotel/page-data'
 import { A2uiSurface } from '~/a2ui'
 import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
 import { useWebMcp } from '~/composables/useWebMcp'
-import type { PageSession } from '~/a2ui/page/page-session'
 
 // The booking page. The server renders the standard page for this visitor
 // (no model call, so it is fast); in the browser the composed page streams
@@ -16,12 +15,35 @@ const { data, error } = await useFetch('/api/a2ui/page', { query: persona })
 const session = usePageSession(onClientAction)
 if (data.value) session.show(data.value.messages)
 
-// The visitor's own browser agent can use the page too (WebMCP).
-const { agentActive } = useWebMcp(session)
-const agentLabel = computed(() => {
-  const meta = session.surface.value?.dataModel.get('/meta') as { locale?: string } | undefined
-  return createHotelMeta(meta?.locale).t('agentActive')
+const pageMeta = () => session.surface.value?.dataModel.get('/meta') as { locale: string, currency: string } | undefined
+
+// The visitor's own browser agent can use the page too (WebMCP). It may
+// start a booking only once the visitor confirms it here, with a click.
+// shallowRef: the request is compared by identity, a reactive proxy would never match.
+const agentBooking = shallowRef<{ quote: QuoteView, answer: (confirmed: boolean) => void }>()
+const { agentActive } = useWebMcp(session, {
+  startBooking: quote => new Promise((resolve, reject) => {
+    // Never swap the quote under the visitor's cursor: one request at a time.
+    if (agentBooking.value) return reject(new Error('the visitor is already confirming a booking'))
+    const request = {
+      quote,
+      answer: (confirmed: boolean) => {
+        if (agentBooking.value !== request) return
+        agentBooking.value = undefined
+        resolve(confirmed)
+        if (confirmed) beginBooking(quote)
+      }
+    }
+    agentBooking.value = request
+  })
 })
+onBeforeUnmount(() => agentBooking.value?.answer(false))
+const agentLabel = computed(() => createHotelMeta(pageMeta()?.locale).t('agentActive'))
+
+function beginBooking(quote: QuoteView) {
+  handoff.value = { quote, ...pageMeta()! }
+  return navigateTo('/booking')
+}
 
 let stream: EventSource | undefined
 const closeStream = () => {
@@ -57,18 +79,15 @@ function scrollToSection(id: string) {
   document.querySelector(`[data-a2ui-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-function onClientAction(action: ActionPayload, page: PageSession) {
+function onClientAction(action: ActionPayload) {
   switch (action.name) {
     case 'scrollTo':
       return scrollToSection(String(action.context.section ?? ''))
     case 'viewOffer':
       // Offers apply to the rooms below; there is no offer page yet.
       return scrollToSection('rooms')
-    case 'startBooking': {
-      const meta = page.surface.value?.dataModel.get('/meta') as { locale: string, currency: string }
-      handoff.value = { quote: action.context.quote as QuoteView, ...meta }
-      return navigateTo('/booking')
-    }
+    case 'startBooking':
+      return beginBooking(action.context.quote as QuoteView)
   }
 }
 </script>
@@ -89,6 +108,12 @@ function onClientAction(action: ActionPayload, page: PageSession) {
       icon="i-lucide-circle-alert"
       title="The page could not be loaded."
       :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', onClick: () => reloadNuxtApp() }]"
+    />
+    <AgentBookingConfirm
+      :quote="agentBooking?.quote"
+      :locale="pageMeta()?.locale"
+      :currency="pageMeta()?.currency"
+      @answer="confirmed => agentBooking?.answer(confirmed)"
     />
     <div
       role="status"

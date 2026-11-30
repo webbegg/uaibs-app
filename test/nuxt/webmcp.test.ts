@@ -12,7 +12,9 @@ registerEndpoint('/api/a2ui/tools', () => BOOKING_ACTIONS.describe())
 
 const doc = document as Document & { modelContext?: ModelContext }
 
-function mountWithAgent() {
+const QUOTE = { roomId: 'r', totalCents: 75_600 }
+
+function mountWithAgent(startBooking?: (quote: unknown) => Promise<boolean>) {
   const tools = new Map<string, ModelContextTool>()
   let signal: AbortSignal | undefined
   doc.modelContext = {
@@ -23,14 +25,14 @@ function mountWithAgent() {
   }
   const posted: unknown[] = []
   const session = createPageSession({
-    post: async body => (posted.push(body), { handled: true, messages: [], output: { ok: true } }),
+    post: async body => (posted.push(body), { handled: true, messages: [], output: body.action.name === 'selectRoom' ? { quote: QUOTE } : { ok: true } }),
     onClientAction: () => {},
     onError: () => {}
   })
   session.show(PERSONA_SURFACES['family-de']().messages)
   let active: Readonly<Ref<boolean>> | undefined
   const Page = defineComponent(() => {
-    active = useWebMcp(session).agentActive
+    active = useWebMcp(session, { startBooking }).agentActive
     return () => h('div')
   })
   return { tools, posted, session, signal: () => signal, active: () => active!.value, mount: () => mountSuspended(Page) }
@@ -43,7 +45,7 @@ describe('useWebMcp', () => {
     const agent = mountWithAgent()
     const w = await agent.mount()
     await flushPromises()
-    expect([...agent.tools.keys()]).toEqual(['get_page_context', 'search_availability', 'select_room'])
+    expect([...agent.tools.keys()]).toEqual(['get_page_context', 'search_availability', 'select_room', 'list_offers', 'get_room_details', 'compare_rooms', 'get_reviews'])
     expect(agent.tools.get('get_page_context')!.annotations.readOnlyHint).toBe(true)
     expect(agent.tools.get('search_availability')!.annotations.readOnlyHint).toBe(false)
     w.unmount()
@@ -67,8 +69,40 @@ describe('useWebMcp', () => {
     const result = agent.tools.get('select_room')!.execute({ roomId: 'r' })
     await nextTick()
     expect(agent.active()).toBe(true)
-    await expect(result).resolves.toEqual({ ok: true })
+    await expect(result).resolves.toEqual({ quote: QUOTE })
     expect(agent.posted).toEqual([expect.objectContaining({ caller: 'webmcp', action: expect.objectContaining({ name: 'selectRoom', context: { roomId: 'r' } }) })])
+    w.unmount()
+  })
+
+  it('starts a booking only after the visitor confirms the priced choice', async () => {
+    const asked: unknown[] = []
+    let answer = true
+    const agent = mountWithAgent(async (quote) => {
+      asked.push(quote)
+      return answer
+    })
+    const w = await agent.mount()
+    await flushPromises()
+    const start = agent.tools.get('start_booking')!
+    expect(start.annotations).toEqual({ readOnlyHint: false, consequentialHint: true, untrustedContentHint: false })
+    expect(start.inputSchema).toEqual(agent.tools.get('select_room')!.inputSchema)
+
+    const input = { roomId: 'r', booking: { checkIn: '2027-08-10', checkOut: '2027-08-14', adults: 2, children: [] } }
+    await expect(start.execute(input)).resolves.toEqual({ started: true, quote: QUOTE })
+    // Priced on the server first (like choosing the room), then shown to the visitor.
+    expect(agent.posted).toEqual([expect.objectContaining({ action: expect.objectContaining({ name: 'selectRoom', context: input }) })])
+    expect(asked).toEqual([QUOTE])
+
+    answer = false
+    await expect(start.execute(input)).rejects.toThrow(/declined/)
+    w.unmount()
+  })
+
+  it('offers no start_booking when the page cannot ask the visitor', async () => {
+    const agent = mountWithAgent()
+    const w = await agent.mount()
+    await flushPromises()
+    expect(agent.tools.has('start_booking')).toBe(false)
     w.unmount()
   })
 
