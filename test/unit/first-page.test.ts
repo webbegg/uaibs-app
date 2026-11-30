@@ -97,16 +97,16 @@ describe('composed page cache (keyed by what the model sees)', () => {
     expect(result.source).toBe('model')
   })
 
-  it('forgets entries after their time and beyond its size', () => {
+  it('forgets entries after their time and beyond its size', async () => {
     let now = 0
     const cache = createPageCache({ ttlMs: 1000, maxEntries: 2, now: () => now })
-    cache.set('a', [1])
-    cache.set('b', [2])
-    cache.set('c', [3])
-    expect(cache.get('a')).toBeUndefined()
-    expect(cache.get('b')).toEqual([2])
+    await cache.set('a', [1])
+    await cache.set('b', [2])
+    await cache.set('c', [3])
+    expect(await cache.get('a')).toBeUndefined()
+    expect(await cache.get('b')).toEqual([2])
     now = 1001
-    expect(cache.get('c')).toBeUndefined()
+    expect(await cache.get('c')).toBeUndefined()
   })
 })
 
@@ -125,20 +125,20 @@ describe('rate limit on model calls', () => {
     expect([result.source, result.cached]).toEqual(['model', true])
   })
 
-  it('limits each client and all clients together, per window', () => {
+  it('limits each client and all clients together, per window', async () => {
     let now = 0
     const limiter = createRateLimiter({ perClient: 2, global: 3, windowMs: 1000, now: () => now })
-    expect([limiter.take('a'), limiter.take('a'), limiter.take('a')]).toEqual([true, true, false])
-    expect([limiter.take('b'), limiter.take('c')]).toEqual([true, false])
+    expect([await limiter.take('a'), await limiter.take('a'), await limiter.take('a')]).toEqual([true, true, false])
+    expect([await limiter.take('b'), await limiter.take('c')]).toEqual([true, false])
     now = 1000
-    expect(limiter.take('a')).toBe(true)
+    expect(await limiter.take('a')).toBe(true)
   })
 
-  it('does not let new clients push a limited client out within its window', () => {
+  it('does not let new clients push a limited client out within its window', async () => {
     const limiter = createRateLimiter({ perClient: 1, global: 1_000_000, windowMs: 1000, maxClients: 3, now: () => 0 })
-    expect([limiter.take('victim'), limiter.take('victim')]).toEqual([true, false])
-    for (const c of ['x1', 'x2', 'x3']) limiter.take(c)
-    expect(limiter.take('victim')).toBe(false)
+    expect([await limiter.take('victim'), await limiter.take('victim')]).toEqual([true, false])
+    for (const c of ['x1', 'x2', 'x3']) await limiter.take(c)
+    expect(await limiter.take('victim')).toBe(false)
   })
 
   it('keys clients by the address the trusted proxy appended, not one the client sent', () => {
@@ -147,9 +147,9 @@ describe('rate limit on model calls', () => {
     expect(clientAddress({ forwardedFor: undefined, socket: undefined, trustProxy: true })).toBe('unknown')
   })
 
-  it('keeps a bounded number of clients', () => {
+  it('keeps a bounded number of clients', async () => {
     const limiter = createRateLimiter({ perClient: 1, global: 1_000_000, windowMs: 1000, maxClients: 10, now: () => 0 })
-    for (let i = 0; i < 100; i++) limiter.take(`c${i}`)
+    for (let i = 0; i < 100; i++) await limiter.take(`c${i}`)
     expect(limiter.clientCount()).toBeLessThanOrEqual(10)
   })
 })

@@ -1,12 +1,13 @@
+import type { KeyValueStore } from './store'
+
 /**
  * Fixed-window limit on model calls, per client and for all clients
- * together. In memory, so per server instance: a shared deployment with
- * several instances needs a shared store (e.g. Redis) instead.
+ * together. In memory per server instance, or in a shared store for a
+ * deployment with several instances.
  */
 export interface RateLimiter {
   /** Counts one call; false when the client or the global limit is reached. */
-  take: (client: string) => boolean
-  clientCount: () => number
+  take: (client: string) => Promise<boolean>
 }
 
 export interface RateLimitOptions {
@@ -34,12 +35,12 @@ export function clientAddress({ forwardedFor, socket, trustProxy }: { forwardedF
   return appended || socket || 'unknown'
 }
 
-export function createRateLimiter({ perClient, global, windowMs, maxClients = 10_000, now = Date.now }: RateLimitOptions): RateLimiter {
+export function createRateLimiter({ perClient, global, windowMs, maxClients = 10_000, now = Date.now }: RateLimitOptions): RateLimiter & { clientCount: () => number } {
   const clients = new Map<string, { window: number, count: number }>()
   let total = { window: -1, count: 0 }
 
   return {
-    take(client) {
+    async take(client) {
       const window = Math.floor(now() / windowMs)
       if (total.window !== window) total = { window, count: 0 }
       let entry = clients.get(client)
@@ -58,5 +59,27 @@ export function createRateLimiter({ perClient, global, windowMs, maxClients = 10
       return true
     },
     clientCount: () => clients.size
+  }
+}
+
+/**
+ * The limit in a shared store, counted across server instances. Each count
+ * is a key that lives one window. Reading and writing a count are two
+ * steps, so instances racing on the same key can let a few calls more
+ * through: a cost guard, not an exact quota.
+ */
+export function createStoredRateLimiter(store: KeyValueStore, { perClient, global, windowMs, now = Date.now }: Omit<RateLimitOptions, 'maxClients'>): RateLimiter {
+  const ttl = Math.ceil(windowMs / 1000)
+  const count = async (key: string) => Number(await store.getItem<number>(key)) || 0
+  return {
+    async take(client) {
+      const window = Math.floor(now() / windowMs)
+      const clientKey = `rl:${window}:client:${client}`
+      const totalKey = `rl:${window}:total`
+      const [mine, all] = await Promise.all([count(clientKey), count(totalKey)])
+      if (mine >= perClient || all >= global) return false
+      await Promise.all([store.setItem(clientKey, mine + 1, { ttl }), store.setItem(totalKey, all + 1, { ttl })])
+      return true
+    }
   }
 }
