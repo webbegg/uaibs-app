@@ -98,9 +98,16 @@ function measure() {
   const rect = el.getBoundingClientRect()
   const logo = document.querySelector('[data-header-start]')?.getBoundingClientRect()
   const start = logo ? logo.right + LOGO_GAP : rect.left
+  // On wide screens the pill lines up with the side panel (data-dock-match)
+  // when it sits beside the main column, not stacked under it.
+  const side = document.querySelector('[data-dock-match]')?.getBoundingClientRect()
+  const match = side?.width && side.left > rect.left + 1 ? side : undefined
+  const right = match?.right ?? rect.right
   inlineHeight.value = el.offsetHeight
-  el.style.setProperty('--dock-right', `${document.documentElement.clientWidth - rect.right}px`)
-  el.style.setProperty('--dock-max', `${Math.max(0, rect.right - start)}px`)
+  el.style.setProperty('--dock-right', `${document.documentElement.clientWidth - right}px`)
+  el.style.setProperty('--dock-max', `${Math.max(0, right - start)}px`)
+  if (match) el.style.setProperty('--dock-width', `${match.width}px`)
+  else el.style.removeProperty('--dock-width')
 }
 
 async function setDocked(next: boolean) {
@@ -314,11 +321,17 @@ function search() {
   top: calc((var(--ui-header-height) - 2.75rem) / 2);
   right: var(--dock-right, 1rem);
   display: flex;
+  width: var(--dock-width, auto);
   max-width: var(--dock-max, calc(100vw - 2rem));
   height: 2.75rem;
   padding: 0.25rem;
   gap: 0.125rem;
   border-radius: 999px;
+}
+
+/* Given a set width (the side panel's), the dates take the slack. */
+[data-docked] [data-part~="field"]:not([data-part~="guests"]) {
+  flex: 1 1 auto;
 }
 
 [data-docked] [data-part~="field"] {
