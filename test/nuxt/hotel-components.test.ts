@@ -136,7 +136,7 @@ describe('hotel components', () => {
     // Not searched yet: the page data still describes the searched stay.
     expect((surface.dataModel.get('/booking') as PageData['booking']).adults).toBe(2)
     expect(w.find('[data-testid="guests"]').text()).toBe('3 Erwachsene, 2 Kinder')
-    await w.find('[data-a2ui-type="BookingWidget"]').trigger('submit')
+    await w.find('[data-a2ui-type="BookingWidget"] form').trigger('submit')
     await flushPromises()
     expect(actions.map(a => a.name)).toEqual(['searchAvailability'])
     expect((actions[0]!.context as { booking: PageData['booking'] }).booking.adults).toBe(3)
@@ -149,12 +149,13 @@ describe('hotel components', () => {
     const bar = w.find('[data-a2ui-type="BookingWidget"]')
     expect(bar.find('[data-testid="dates"]').text()).toMatch(/2\. Aug\. – .*9\. Aug\. · 7 Nächte/)
     expect(bar.find('[data-testid="guests"]').text()).toBe('2 Erwachsene, 2 Kinder')
-    // Short forms for the stuck one-row bar on phones (hidden from assistive tech).
+    // Short forms for the docked pill in the header (hidden from assistive tech).
     const short = bar.findAll('[data-part="short"]').map(s => s.text())
     expect(short[0]).toMatch(/^2\.\s?–\s?9\. Aug\.$/)
     expect(short[1]).toBe('2 + 2')
-    expect(bar.attributes('class')).toContain('sticky')
-    await bar.trigger('submit')
+    // Inline until it scrolls under the header (no layout here, so never docked).
+    expect(bar.find('form').attributes('data-docked')).toBeUndefined()
+    await bar.find('form').trigger('submit')
     await flushPromises()
     expect(actions.map(a => a.name)).toEqual(['searchAvailability'])
     w.unmount()

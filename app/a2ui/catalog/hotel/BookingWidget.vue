@@ -73,54 +73,80 @@ function write(next: BookingView) {
   draft.value = next
 }
 
-// Sticky on scroll: the bar moves into the header row, right of the logo
-// (the element marked data-header-start), and takes the width left there.
-// Over the last STICK_RANGE px before its sticky line it compacts and slides
-// right, driven by the scroll position (no timed animation). Its lost height
-// goes into margin-bottom, so the content below never moves while it shrinks.
-const STICK_RANGE = 120
+// Docking: once the bar scrolls under the header it docks into the header
+// row as a compact pill (one row, short labels, icon-only Search), sized to
+// its content and right-aligned, never wider than the space right of the
+// logo (the element marked data-header-start). The change is a FLIP morph:
+// the pill animates from where the bar was to where it lands, and back when
+// it undocks. A placeholder keeps the bar's inline height, so the page below
+// never moves.
 const LOGO_GAP = 12
+const MORPH = { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+const slot = ref<HTMLDivElement>()
 const bar = ref<HTMLFormElement>()
-let fullHeight = 0
+const docked = ref(false)
+const inlineHeight = ref(0)
+let morph: Animation | undefined
 let frame = 0
 
+const headerHeight = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-header-height')) * 16 || 64
+
+// Where the docked pill may sit, from the inline bar (call while undocked).
 function measure() {
   const el = bar.value
-  if (!el) return
-  el.style.setProperty('--stuck', '0')
-  delete el.dataset.stuck
-  el.style.marginBottom = ''
-  fullHeight = el.offsetHeight
+  if (!el || docked.value) return
+  const rect = el.getBoundingClientRect()
   const logo = document.querySelector('[data-header-start]')?.getBoundingClientRect()
-  const shift = logo ? Math.max(0, logo.right + LOGO_GAP - el.getBoundingClientRect().left) : 0
-  el.style.setProperty('--shift', `${shift}px`)
-  follow()
+  const start = logo ? logo.right + LOGO_GAP : rect.left
+  inlineHeight.value = el.offsetHeight
+  el.style.setProperty('--dock-right', `${document.documentElement.clientWidth - rect.right}px`)
+  el.style.setProperty('--dock-max', `${Math.max(0, rect.right - start)}px`)
+}
+
+async function setDocked(next: boolean) {
+  const el = bar.value
+  if (!el || next === docked.value) return
+  if (!next) el.blur()
+  const from = el.getBoundingClientRect()
+  morph?.cancel()
+  if (next) measure()
+  docked.value = next
+  await nextTick()
+  const to = el.getBoundingClientRect()
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  morph = el.animate([
+    { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)`, width: `${from.width}px`, height: `${from.height}px`, overflow: 'hidden' },
+    { transform: 'none', width: `${to.width}px`, height: `${to.height}px`, overflow: 'hidden' }
+  ], MORPH)
+  // A cancelled morph (the next dock/undock) rejects `finished`; that is expected.
+  morph.finished.catch(() => {})
 }
 
 function follow() {
   frame = 0
-  const el = bar.value
-  if (!el) return
-  const line = parseFloat(getComputedStyle(el).top) || 0
-  const stuck = Math.min(1, Math.max(0, 1 - (el.getBoundingClientRect().top - line) / STICK_RANGE))
-  el.style.setProperty('--stuck', stuck.toFixed(3))
-  if (stuck >= 1) el.dataset.stuck = ''
-  else delete el.dataset.stuck
-  el.style.marginBottom = `${fullHeight - el.offsetHeight}px`
+  const rect = slot.value?.getBoundingClientRect()
+  // No layout (hidden, or a DOM without layout): stay inline.
+  if (rect?.height) void setDocked(rect.top < headerHeight())
 }
 
 const onScroll = () => {
   frame ||= requestAnimationFrame(follow)
 }
+const onResize = () => {
+  measure()
+  follow()
+}
 onMounted(() => {
   measure()
+  follow()
   window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', measure, { passive: true })
+  window.addEventListener('resize', onResize, { passive: true })
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
+  morph?.cancel()
   window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', measure)
+  window.removeEventListener('resize', onResize)
 })
 
 function search() {
@@ -135,195 +161,221 @@ function search() {
 </script>
 
 <template>
-  <form
-    ref="bar"
-    v-bind="a11y"
-    data-part="bar"
-    class="surface-raised sticky top-[calc((var(--ui-header-height)-2.625rem)/2)] z-[60] grid grid-cols-1 items-stretch gap-1 sm:grid-cols-[1.4fr_1fr_auto]"
-    @submit.prevent="search"
+  <div
+    ref="slot"
+    :style="docked ? { height: `${inlineHeight}px` } : undefined"
   >
-    <UPopover :content="{ align: 'start' }">
-      <button
-        type="button"
-        data-part="field"
-        class="flex min-w-0 items-center gap-3 rounded-md px-3 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary"
-        :aria-label="`${t('selectDates')}: ${datesLabel}`"
-      >
-        <UIcon
-          name="i-lucide-calendar-days"
-          class="size-5 shrink-0 text-muted"
-        />
-        <span class="min-w-0">
-          <span class="eyebrow block">{{ t('selectDates') }}</span>
-          <span
-            class="block truncate font-medium"
-            :class="invalid && 'text-error'"
-          ><span
-            data-part="long"
-            data-testid="dates"
-          >{{ datesLabel }}</span><span
-            data-part="short"
-            aria-hidden="true"
-          >{{ datesShort }}</span></span>
-        </span>
-      </button>
-      <template #content>
-        <UCalendar
-          v-model="range"
-          range
-          :number-of-months="2"
-          :min-value="minDate"
-          class="p-2"
-        />
-      </template>
-    </UPopover>
+    <form
+      ref="bar"
+      v-bind="a11y"
+      data-part="bar"
+      :data-docked="docked || undefined"
+      class="surface-raised grid grid-cols-1 items-stretch gap-1 p-1.5 sm:grid-cols-[1.4fr_1fr_auto]"
+      @submit.prevent="search"
+    >
+      <UPopover :content="{ align: 'start' }">
+        <button
+          type="button"
+          data-part="field"
+          class="flex min-w-0 items-center gap-3 rounded-md px-3 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary"
+          :aria-label="`${t('selectDates')}: ${datesLabel}`"
+        >
+          <UIcon
+            name="i-lucide-calendar-days"
+            class="size-5 shrink-0 text-muted"
+          />
+          <span class="min-w-0">
+            <span class="eyebrow block">{{ t('selectDates') }}</span>
+            <span
+              class="block truncate font-medium"
+              :class="invalid && 'text-error'"
+            ><span
+              data-part="long"
+              data-testid="dates"
+            >{{ datesLabel }}</span><span
+              data-part="short"
+              aria-hidden="true"
+            >{{ datesShort }}</span></span>
+          </span>
+        </button>
+        <template #content>
+          <UCalendar
+            v-model="range"
+            range
+            :number-of-months="2"
+            :min-value="minDate"
+            class="p-2"
+          />
+        </template>
+      </UPopover>
 
-    <UPopover :content="{ align: 'start' }">
-      <button
-        type="button"
-        data-part="field guests"
-        class="flex min-w-0 items-center gap-3 rounded-md px-3 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary sm:border-s sm:border-default sm:rounded-s-none"
-        :aria-label="`${t('guests')}: ${guestsLabel}`"
-      >
-        <UIcon
-          name="i-lucide-users"
-          class="size-5 shrink-0 text-muted"
-        />
-        <span class="min-w-0">
-          <span class="eyebrow block">{{ t('guests') }}</span>
-          <span
-            class="block truncate font-medium"
-          ><span
-            data-part="long"
-            data-testid="guests"
-          >{{ guestsLabel }}</span><span
-            data-part="short"
-            aria-hidden="true"
-          >{{ guestsShort }}</span></span>
-        </span>
-      </button>
-      <template #content>
-        <div class="grid w-72 gap-4 p-4">
-          <UFormField
-            :label="t('adults')"
-            class="flex items-center justify-between"
-          >
-            <UInputNumber
-              :min="1"
-              :max="MAX_ADULTS"
-              class="w-28"
-              :model-value="booking.adults"
-              @update:model-value="v => write(withAdults(booking, v))"
-            />
-          </UFormField>
-          <UFormField
-            :label="t('children')"
-            class="flex items-center justify-between"
-          >
-            <UInputNumber
-              :min="0"
-              :max="MAX_CHILDREN"
-              class="w-28"
-              :model-value="booking.children.length"
-              @update:model-value="v => write(withChildCount(booking, v))"
-            />
-          </UFormField>
-          <div
-            v-if="booking.children.length"
-            class="grid grid-cols-3 gap-2"
-          >
+      <UPopover :content="{ align: 'start' }">
+        <button
+          type="button"
+          data-part="field guests"
+          class="flex min-w-0 items-center gap-3 rounded-md px-3 text-start hover:bg-elevated/60 focus-visible:outline-2 outline-primary sm:border-s sm:border-default sm:rounded-s-none"
+          :aria-label="`${t('guests')}: ${guestsLabel}`"
+        >
+          <UIcon
+            name="i-lucide-users"
+            class="size-5 shrink-0 text-muted"
+          />
+          <span class="min-w-0">
+            <span class="eyebrow block">{{ t('guests') }}</span>
+            <span
+              class="block truncate font-medium"
+            ><span
+              data-part="long"
+              data-testid="guests"
+            >{{ guestsLabel }}</span><span
+              data-part="short"
+              aria-hidden="true"
+            >{{ guestsShort }}</span></span>
+          </span>
+        </button>
+        <template #content>
+          <div class="grid w-72 gap-4 p-4">
             <UFormField
-              v-for="(age, i) in booking.children"
-              :key="i"
-              :label="t('childAge', { n: i + 1 })"
-              :ui="{ label: 'text-xs' }"
+              :label="t('adults')"
+              class="flex items-center justify-between"
             >
-              <USelect
-                :items="AGES"
-                class="w-full"
-                :model-value="age"
-                @update:model-value="v => write(withChildAge(booking, i, v))"
+              <UInputNumber
+                :min="1"
+                :max="MAX_ADULTS"
+                class="w-28"
+                :model-value="booking.adults"
+                @update:model-value="v => write(withAdults(booking, v))"
               />
             </UFormField>
+            <UFormField
+              :label="t('children')"
+              class="flex items-center justify-between"
+            >
+              <UInputNumber
+                :min="0"
+                :max="MAX_CHILDREN"
+                class="w-28"
+                :model-value="booking.children.length"
+                @update:model-value="v => write(withChildCount(booking, v))"
+              />
+            </UFormField>
+            <div
+              v-if="booking.children.length"
+              class="grid grid-cols-3 gap-2"
+            >
+              <UFormField
+                v-for="(age, i) in booking.children"
+                :key="i"
+                :label="t('childAge', { n: i + 1 })"
+                :ui="{ label: 'text-xs' }"
+              >
+                <USelect
+                  :items="AGES"
+                  class="w-full"
+                  :model-value="age"
+                  @update:model-value="v => write(withChildAge(booking, i, v))"
+                />
+              </UFormField>
+            </div>
           </div>
-        </div>
-      </template>
-    </UPopover>
+        </template>
+      </UPopover>
 
-    <UButton
-      type="submit"
-      size="xl"
-      icon="i-lucide-search"
-      :label="t('search')"
-      data-part="submit"
-      class="justify-center px-6"
-      :disabled="!p.props.action || invalid"
-    />
-  </form>
+      <UButton
+        type="submit"
+        :size="docked ? 'md' : 'xl'"
+        icon="i-lucide-search"
+        :label="docked ? undefined : t('search')"
+        :aria-label="t('search')"
+        :square="docked"
+        data-part="submit"
+        class="justify-center"
+        :class="!docked && 'px-6'"
+        :disabled="!p.props.action || invalid"
+      />
+    </form>
+  </div>
 </template>
 
 <style scoped>
-/* --stuck runs 0 (inline) to 1 (stuck under the header), set from the scroll. */
-/* Slides right of the logo as it rises; the width shrinks with it. */
-[data-part="bar"] {
-  padding: calc(0.375rem - 0.125rem * var(--stuck, 0));
-  margin-inline-start: calc(var(--shift, 0px) * var(--stuck, 0));
-}
-
 [data-part~="field"] {
-  padding-block: calc(0.5rem - 0.3rem * var(--stuck, 0));
-}
-
-[data-part~="field"] .eyebrow {
-  overflow: hidden;
-  max-height: calc(1.1rem * (1 - var(--stuck, 0)));
-  opacity: calc(1 - 1.6 * var(--stuck, 0));
-}
-
-[data-part="submit"] {
-  padding-block: calc(0.5rem - 0.25rem * var(--stuck, 0));
+  padding-block: 0.5rem;
 }
 
 [data-part="short"] {
   display: none;
 }
 
-/* Phones: three stacked rows inline, one row (short labels, icon-only
-   Search) once stuck. */
+/* Docked: a compact pill in the header row, right-aligned, as wide as its
+   content and never wider than the space right of the logo. */
+[data-docked] {
+  position: fixed;
+  z-index: 60;
+  top: calc((var(--ui-header-height) - 2.75rem) / 2);
+  right: var(--dock-right, 1rem);
+  display: flex;
+  max-width: var(--dock-max, calc(100vw - 2rem));
+  height: 2.75rem;
+  padding: 0.25rem;
+  gap: 0.125rem;
+  border-radius: 999px;
+}
+
+[data-docked] [data-part~="field"] {
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+[data-docked] [data-part~="field"] > :first-child {
+  width: 1rem;
+  height: 1rem;
+}
+
+[data-docked] [data-part~="guests"] {
+  border-inline-start: 1px solid var(--ui-border);
+  border-radius: 0 999px 999px 0;
+}
+
+[data-docked] .eyebrow,
+[data-docked] [data-part="long"] {
+  display: none;
+}
+
+[data-docked] [data-part="short"] {
+  display: inline;
+}
+
+[data-docked] [data-part="submit"] {
+  border-radius: 999px;
+  flex: none;
+}
+
+/* The new content fades in while the pill morphs. */
+[data-docked] > * {
+  animation: dock-in 260ms ease-out;
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-docked] > * {
+    animation: none;
+  }
+}
+
+/* Phones: no room for the field icons beside the logo. */
 @media (width < 40rem) {
-  [data-stuck] [data-part="short"] {
-    display: inline;
+  [data-docked] [data-part~="field"] {
+    padding: 0 0.5rem;
   }
 
-  [data-stuck] [data-part="long"] {
-    display: none;
-  }
-
-  [data-stuck] {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-
-  [data-stuck] [data-part~="guests"] {
-    border-inline-start: 1px solid var(--ui-border);
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-  }
-
-  [data-stuck] [data-part~="field"] {
-    gap: 0.5rem;
-    padding-inline: 0.5rem;
-  }
-
-  /* Field icons go: the row beside the logo is narrow. */
-  [data-stuck] [data-part~="field"] > :first-child {
-    display: none;
-  }
-
-  [data-stuck] [data-part="submit"] {
-    padding-inline: 0.625rem;
-  }
-
-  [data-stuck] [data-part="submit"] :deep([data-slot="label"]) {
+  [data-docked] [data-part~="field"] > :first-child {
     display: none;
   }
 }
