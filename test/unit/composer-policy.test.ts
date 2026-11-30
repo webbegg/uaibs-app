@@ -39,6 +39,15 @@ describe('copyItems', () => {
     expect(items.map(i => i.id)).toContain('hero_cta_label.text')
     expect(items.every(i => i.text.length > 0)).toBe(true)
   })
+
+  it('includes tab titles, so the policy check reads them too', () => {
+    const messages = structuredClone(PERSONA_SURFACES['family-de']().messages) as Array<{ createSurface: { components: unknown[] } }>
+    messages[0]!.createSurface.components.push({ id: 'more', component: 'Tabs', tabs: [{ title: 'Zimmer', child: 'a' }, { title: '', child: 'b' }, { title: 'Nur heute', child: 'c' }] })
+    expect(copyItems(messages).filter(i => i.id.startsWith('more.'))).toEqual([
+      { id: 'more.tabs.0.title', text: 'Zimmer' },
+      { id: 'more.tabs.2.title', text: 'Nur heute' }
+    ])
+  })
 })
 
 describe('modelPolicyCheck', () => {

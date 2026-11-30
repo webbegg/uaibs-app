@@ -174,6 +174,98 @@ describe('checkPage', () => {
     })
   })
 
+  describe('Image and Tabs', () => {
+    /** Adds components under the layout's main column. */
+    function withMain(added: Component[], persona: PersonaId = 'family-de') {
+      const page = modelOutput(persona)
+      const layout = page.component('layout')
+      layout.main = [added[0]!.id, ...(layout.main as string[])]
+      page.messages[0]!.createSurface!.components.push(...added)
+      return page
+    }
+    const assetId = (data: PageData) => Object.keys(data.assets)[0]!
+    const image = (id: string, asset: string, extra: Record<string, unknown> = {}): Component => ({
+      id, component: 'Image', url: { '@path': `/assets/${asset}/url` }, description: { '@path': `/assets/${asset}/alt` }, variant: 'mediumFeature', fit: 'cover', ...extra
+    })
+
+    it('accepts an image bound to an asset url and its alt text', () => {
+      const { data } = modelOutput()
+      const { messages } = withMain([image('photo', assetId(data))])
+      expect(checkPage(messages, data)).toEqual([])
+    })
+
+    it('rejects an image url the model writes, or binds to anything but an asset url', () => {
+      const { data } = modelOutput()
+      const written = withMain([image('photo', assetId(data), { url: 'https://evil.test/x.png' })])
+      expect(checkPage(written.messages, data).map(v => [v.code, v.componentId])).toEqual([['prop-value', 'photo']])
+      const wrongPath = withMain([image('photo', assetId(data), { url: { '@path': '/hotel/name' } })])
+      expect(checkPage(wrongPath.messages, data).map(v => [v.code, v.componentId])).toEqual([['binding-path', 'photo']])
+      const missing = withMain([image('photo', 'made_up_photo')])
+      expect(codes(checkPage(missing.messages, data))).toEqual(['unknown-path'])
+    })
+
+    it('needs the alt text of the same asset, from data', () => {
+      const { data } = modelOutput()
+      const ids = Object.keys(data.assets)
+      expect(ids.length).toBeGreaterThan(1)
+      const other = withMain([image('photo', ids[0]!, { description: { '@path': `/assets/${ids[1]}/alt` } })])
+      expect(checkPage(other.messages, data).map(v => [v.code, v.componentId])).toEqual([['binding-path', 'photo']])
+      const written = withMain([image('photo', ids[0]!, { description: 'Ein Pool' })])
+      expect(codes(checkPage(written.messages, data))).toEqual(['prop-value'])
+      const { url, component, id } = image('photo', ids[0]!)
+      const none = withMain([{ id, component, url }])
+      expect(checkPage(none.messages, data).map(v => [v.code, v.componentId])).toEqual([['prop', 'photo']])
+      const { description } = image('photo', ids[0]!)
+      const noUrl = withMain([{ id, component, description }])
+      expect(checkPage(noUrl.messages, data).map(v => [v.code, v.componentId])).toEqual([['prop', 'photo']])
+    })
+
+    /** Moves main sections into one Tabs, in place of the first. */
+    function tabbed(sections: string[]) {
+      const page = modelOutput()
+      const layout = page.component('layout')
+      const main = (layout.main as string[]).filter(s => !sections.includes(s))
+      layout.main = ['more', ...main]
+      page.messages[0]!.createSurface!.components.push({ id: 'more', component: 'Tabs', tabs: sections.map(s => ({ title: 'Teil', child: s })) })
+      return page
+    }
+
+    it('keeps the rooms out of tabs: choosing an offer scrolls to them', () => {
+      const page = tabbed(['rooms'])
+      // The hero button scrolls to the rooms too.
+      expect(checkPage(page.messages, page.data).map(v => [v.code, v.componentId])).toEqual([['structure', 'rooms'], ['action', 'hero_cta']])
+    })
+
+    it('rejects a button that scrolls to a section inside tabs', () => {
+      const page = tabbed(['experiences'])
+      expect(checkPage(page.messages, page.data)).toEqual([])
+      page.component('hero_cta').action = { event: { name: 'scrollTo', context: { section: 'experiences' } } }
+      expect(checkPage(page.messages, page.data).map(v => [v.code, v.componentId])).toEqual([['action', 'hero_cta']])
+    })
+
+    it('accepts tabs over sections, with titles checked as copy', () => {
+      const { data } = modelOutput()
+      const page = withMain([{ id: 'more', component: 'Tabs', tabs: [{ title: 'Zimmer', child: 'tab_photo' }, { title: 'Bewertungen', child: 'tab_text' }] }])
+      page.messages[0]!.createSurface!.components.push(image('tab_photo', assetId(data)), { id: 'tab_text', component: 'Text', text: 'Was Gäste sagen' })
+      expect(checkPage(page.messages, data)).toEqual([])
+      ;(page.component('more').tabs as Array<{ title: string }>)[1]!.title = 'Nur noch 2 Zimmer'
+      expect(codes(checkPage(page.messages, data))).toEqual(['copy-number', 'copy-urgency'])
+    })
+
+    it('rejects malformed tabs: bound titles, unknown children, extra keys', () => {
+      const { data } = modelOutput()
+      const tabsOf = (tabs: unknown) => {
+        const page = withMain([{ id: 'more', component: 'Tabs', tabs }])
+        page.messages[0]!.createSurface!.components.push({ id: 'tab_text', component: 'Text', text: 'Hallo' })
+        return checkPage(page.messages, data)
+      }
+      expect(codes(tabsOf([{ title: { '@path': '/hotel/name' }, child: 'tab_text' }]))).toEqual(['prop-value'])
+      expect(codes(tabsOf([{ title: 'Eins', child: 'nowhere' }]))).toContain('prop-value')
+      expect(codes(tabsOf([{ title: 'Eins', child: 'tab_text', icon: 'x' }]))).toEqual(['prop-value'])
+      expect(codes(tabsOf([]))).toContain('prop-value')
+    })
+  })
+
   describe('policy: copy written by the model', () => {
     it.each([
       ['a price', 'Ab 49 € pro Nacht'],

@@ -58,6 +58,19 @@ describe('evaluatePage', () => {
     expect(evaluatePage(result).failures).toContainEqual(expect.stringContaining('language'))
   })
 
+  it('reads tab titles too: a page whose only copy is tab titles is still told', () => {
+    const result = asModelResult('family-de')
+    const components = (result.messages as Message[])[0]!.createSurface.components
+    for (const c of components) {
+      for (const key of ['headline', 'subhead', 'title', 'pitch', 'text']) if (typeof c[key] === 'string') c[key] = 'Spa'
+    }
+    const layout = components.find(c => c.id === 'layout')!
+    const [first, ...rest] = layout.main as string[]
+    layout.main = ['more', ...rest]
+    components.push({ id: 'more', component: 'Tabs', tabs: [{ title: 'Ein Sommer, an den sich die Kinder erinnern werden, mit Zimmern für die ganze Familie', child: first }] })
+    expect(evaluatePage(result)).toMatchObject({ language: 'de' })
+  })
+
   it('fails a page the guardrails reject', () => {
     const result = asModelResult('family-de')
     const hero = (result.messages as Message[])[0]!.createSurface.components.find(c => c.id === 'hero')!

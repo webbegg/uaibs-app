@@ -1,7 +1,7 @@
 // Scores one composed page for the golden-set evals (research §7): it came
 // from the model, needed at most one retry, passes the guardrails (schema,
 // grounding, policy) and its copy is in the visitor's language.
-import { checkPage, COPY_PROPS } from './guardrails'
+import { checkPage, copyItems } from './guardrails'
 import type { ComposeResult } from './compose'
 
 export interface PageScore {
@@ -40,9 +40,7 @@ export function evaluatePage(result: ComposeResult): PageScore {
     m.createSurface ? { ...m, createSurface: { ...m.createSurface, dataModel: undefined } } : m)
   failures.push(...checkPage(written, result.data).map(v => v.message))
 
-  const copy = written.flatMap(m => m.createSurface?.components ?? [])
-    .flatMap(c => (COPY_PROPS[String(c.component)] ?? []).map(prop => c[prop]))
-    .filter((v): v is string => typeof v === 'string')
+  const copy = copyItems(written).map(item => item.text)
   const language = copyLanguage(copy)
   const expected = result.data.meta.locale.slice(0, 2)
   // Strict: an eval that cannot tell the language does not pass the page.
