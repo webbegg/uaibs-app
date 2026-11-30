@@ -27,15 +27,18 @@ const mockModel = (...texts: string[]) => new MockLanguageModelV4({ doGenerate: 
 const input = (persona: PersonaId) => structuredClone(getPersona(persona).input)
 const composePage = (options: ComposeOptions) => compose({ policy: async () => [], ...options })
 
+/** unstorage's key normalisation: '/' and '\\' become ':', runs of ':' collapse, and anything after '?' is dropped. */
+const normalizeKey = (key: string) => key.split('?')[0]!.replace(/[/\\]/g, ':').replace(/:+/g, ':').replace(/^:|:$/g, '')
+
 /** A store like Redis behind Nitro's useStorage: shared by every instance given it; records the TTLs asked for. */
 function memoryStore() {
   const items = new Map<string, unknown>()
   const ttls = new Map<string, number | undefined>()
   const store: KeyValueStore = {
-    getItem: async key => structuredClone(items.get(key) ?? null) as never,
+    getItem: async key => structuredClone(items.get(normalizeKey(key)) ?? null) as never,
     setItem: async (key, value, opts) => {
-      items.set(key, structuredClone(value))
-      ttls.set(key, opts?.ttl)
+      items.set(normalizeKey(key), structuredClone(value))
+      ttls.set(normalizeKey(key), opts?.ttl)
     }
   }
   return { store, items, ttls }
@@ -60,6 +63,42 @@ describe('single flight: concurrent visitors with the same brief', () => {
     const pages = await Promise.all([1, 2].map(() => composePage({ input: input('family-de'), model, flights })))
     expect(model.doGenerateCalls).toHaveLength(2) // the leader's two attempts only
     expect(pages.map(p => [p.source, p.fallbackReason])).toEqual([['fallback', 'invalid'], ['fallback', 'invalid']])
+  })
+
+  it('let a waiting visitor who leaves go at once', async () => {
+    const flights = createSingleFlight()
+    let release!: (ok: boolean) => void
+    const allowModelCall = () => new Promise<boolean>(r => (release = r))
+    const model = mockModel(expressFor('family-de'))
+    const leader = composePage({ input: input('family-de'), model, flights, allowModelCall })
+    const gone = new AbortController()
+    const follower = composePage({ input: input('family-de'), model, flights, abortSignal: gone.signal })
+    await new Promise(r => setTimeout(r, 5))
+    gone.abort()
+    expect((await follower).fallbackReason).toBe('aborted')
+    release(true)
+    expect((await leader).source).toBe('model')
+  })
+
+  it('pick a new leader when the first visitor leaves, instead of each composing', async () => {
+    const flights = createSingleFlight()
+    // Like a real model: an aborted call fails.
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ abortSignal }) => {
+        if (abortSignal?.aborted) throw new Error('aborted')
+        return reply(expressFor('family-de'))
+      }
+    })
+    const left = new AbortController()
+    left.abort()
+    const pages = await Promise.all([
+      composePage({ input: input('family-de'), model, flights, abortSignal: left.signal }),
+      composePage({ input: input('family-de'), model, flights }),
+      composePage({ input: input('family-de'), model, flights })
+    ])
+    expect(pages[0]!.fallbackReason).toBe('aborted')
+    expect(model.doGenerateCalls).toHaveLength(2) // the one that left, then one for both others
+    expect(pages.slice(1).map(p => [p.source, p.cached])).toEqual([['model', false], ['model', true]])
   })
 
   it('do not share across different briefs, and forget a flight once it lands', async () => {
@@ -97,7 +136,26 @@ describe('page cache in a shared store', () => {
   })
 })
 
+describe('a store that fails (e.g. Redis down)', () => {
+  it('composes without the cache, and refuses model calls when the limit cannot be checked', async () => {
+    const down = async () => {
+      throw new Error('store down')
+    }
+    const model = mockModel(expressFor('family-de'))
+    const page = await composePage({ input: input('family-de'), model, cache: { get: down, set: down } })
+    expect([page.source, page.cached]).toEqual(['model', false])
+    const limited = await composePage({ input: input('family-de'), model: mockModel(), allowModelCall: down })
+    expect(limited.fallbackReason).toBe('rate-limited')
+  })
+})
+
 describe('rate limit in a shared store', () => {
+  it('keeps IPv6 clients apart despite the store\'s key normalisation', async () => {
+    const { store } = memoryStore()
+    const limiter = createStoredRateLimiter(store, { perClient: 1, global: 100, windowMs: 60_000, now: () => 0 })
+    expect([await limiter.take('2001:db8::1:0'), await limiter.take('2001:db8:1::0'), await limiter.take('::1'), await limiter.take('1')]).toEqual([true, true, true, true])
+  })
+
   it('counts each client and all clients across instances, per window', async () => {
     let now = 0
     const { store, ttls } = memoryStore()

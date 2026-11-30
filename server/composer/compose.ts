@@ -235,18 +235,41 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
   const reuse = (messages: unknown[]): ComposeResult | undefined => checkPage(messages, data).length
     ? undefined
     : { ...withData(messages, data), intent, source: 'model', cached: true, attempts: [] }
-  const hit = await cache?.get(key)
+  // A store that fails is a miss: the visitor still gets a page.
+  const hit = await cache?.get(key).catch(storeFailed('cache read'))
   const cached = hit && reuse(hit)
   if (cached) return cached
 
   const compose = () => composeFresh(options, model, { system, brief, key, input, data })
-  const flight = options.flights?.run(key, compose) ?? { shared: false, result: compose() }
-  let outcome = await flight.result
-  // The visitor who started it left: compose for this one instead.
-  if (flight.shared && outcome.reason === 'aborted' && !options.abortSignal?.aborted) outcome = await compose()
-  if (!outcome.messages) return fallback(outcome.reason ?? 'invalid', flight.shared ? [] : outcome.attempts)
-  if (flight.shared) return reuse(outcome.messages) ?? fallback('invalid', [])
+  let outcome: Composition
+  let shared: boolean
+  for (let round = 0; ; round++) {
+    const flight = options.flights?.run(key, compose) ?? { shared: false, result: compose() }
+    shared = flight.shared
+    outcome = await untilAborted(flight.result, options.abortSignal)
+    // The visitor who started it left: the next one in line leads, the others join it.
+    if (!shared || outcome.reason !== 'aborted' || options.abortSignal?.aborted || round >= 2) break
+  }
+  if (!outcome.messages) return fallback(outcome.reason ?? 'invalid', shared ? [] : outcome.attempts)
+  if (shared) return reuse(outcome.messages) ?? fallback('invalid', [])
   return { ...withData(outcome.messages, data), intent, source: 'model', cached: false, attempts: outcome.attempts }
+}
+
+const storeFailed = (what: string) => (err: unknown) => {
+  console.warn(`[composer] ${what} failed`, err)
+  return undefined
+}
+
+/** The composition, or 'aborted' as soon as this visitor leaves (a shared one goes on for the others). */
+function untilAborted(composition: Promise<Composition>, signal?: AbortSignal): Promise<Composition> {
+  if (!signal) return composition
+  const aborted: Composition = { reason: 'aborted', attempts: [] }
+  if (signal.aborted) return Promise.resolve(aborted)
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve(aborted)
+    signal.addEventListener('abort', onAbort, { once: true })
+    composition.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort))
+  })
 }
 
 /** Rate limit, model calls with one retry, guardrails and policy check; caches the page it accepts. */
@@ -257,7 +280,9 @@ async function composeFresh(
 ): Promise<Composition> {
   const { maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS, cache } = options
   const fallback = (reason: FallbackReason, attempts: ComposeAttempt[]): Composition => ({ reason, attempts })
-  if (options.allowModelCall && !await options.allowModelCall()) return fallback('rate-limited', [])
+  // Fail closed: if the limit cannot be checked, no model call.
+  const allowed = !options.allowModelCall || await Promise.resolve().then(options.allowModelCall).catch(() => (storeFailed('rate limit')(undefined), false))
+  if (!allowed) return fallback('rate-limited', [])
 
   const policy = options.policy ?? modelPolicyCheck(model)
   const conversation: ModelMessage[] = [{ role: 'user', content: brief }]
@@ -292,7 +317,7 @@ async function composeFresh(
     }
     attempts.push({ problems })
     if (!problems.length) {
-      await cache?.set(key, messages)
+      await cache?.set(key, messages).catch(storeFailed('cache write'))
       return { messages, attempts }
     }
     conversation.push(

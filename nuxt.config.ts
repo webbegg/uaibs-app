@@ -36,7 +36,8 @@ export default defineNuxtConfig({
     composerRateLimit: { perClient: 10, global: 120, windowMs: 10 * 60_000, trustProxy: false },
     // With several server instances, set NUXT_COMPOSER_SHARED_STORE=true and
     // mount a shared Nitro storage at `composer` (e.g. Redis): the page cache
-    // and the rate limit then count across instances. Off: in memory.
+    // and the rate limit then count across instances. Off: in memory. The
+    // mount must expire keys (Redis does; Nitro's memory driver does not).
     composerSharedStore: false,
     public: {
       // Demo persona switcher (mock visitor profiles). On in dev; set

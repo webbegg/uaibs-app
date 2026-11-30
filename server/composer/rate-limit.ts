@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { KeyValueStore } from './store'
 
 /**
@@ -74,7 +75,8 @@ export function createStoredRateLimiter(store: KeyValueStore, { perClient, globa
   return {
     async take(client) {
       const window = Math.floor(now() / windowMs)
-      const clientKey = `rl:${window}:client:${client}`
+      // Hashed: stores rewrite ':' in keys, which would merge IPv6 clients.
+      const clientKey = `rl:${window}:client:${createHash('sha256').update(client).digest('hex').slice(0, 32)}`
       const totalKey = `rl:${window}:total`
       const [mine, all] = await Promise.all([count(clientKey), count(totalKey)])
       if (mine >= perClient || all >= global) return false
