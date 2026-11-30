@@ -112,13 +112,16 @@ describe('booking page: what the visitor\'s agent changed', () => {
     const errors: unknown[] = []
     const onError = (e: unknown) => void errors.push(e)
     process.on('unhandledRejection', onError)
-    await tools.get('select_room')!.execute(INPUT)
-    await tick()
-    const undo = part('agent-undo')!
-    undo.click()
-    undo.click() // the leaving pill can still be clicked
-    await tick()
-    process.off('unhandledRejection', onError)
+    try {
+      await tools.get('select_room')!.execute(INPUT)
+      await tick()
+      const undo = part('agent-undo')!
+      undo.click()
+      undo.click() // the leaving pill can still be clicked
+      await tick()
+    } finally {
+      process.off('unhandledRejection', onError)
+    }
     expect(errors).toEqual([])
     page.unmount()
   })
