@@ -48,6 +48,8 @@ describe('basic catalog: Video', () => {
     expect(video.attributes('poster')).toBe('/images/tour.jpg')
     expect(video.attributes()).toHaveProperty('controls')
     expect(video.attributes()).not.toHaveProperty('autoplay')
+    // Nothing is fetched from the agent's host until the visitor plays it.
+    expect(video.attributes('preload')).toBe('none')
   })
 
   it('drops an unsafe poster and shows nothing for an unsafe video', async () => {
@@ -92,6 +94,10 @@ describe('basic catalog: Modal', () => {
     expect(dialog?.getAttribute('role')).toBe('dialog')
     expect(w.element.contains(dialog)).toBe(false)
     expect(dialog?.textContent).toContain('Details inside')
+    // Without a label there is no title, but the close button stays visible.
+    const close = dialog?.querySelector('[data-slot="close"]')
+    expect(close).not.toBeNull()
+    expect(close?.closest('.sr-only')).toBeNull()
   })
 })
 

@@ -5,13 +5,22 @@ import { mediaUrl } from '../../app/a2ui/catalog/basic/media'
 describe('media URLs from an agent', () => {
   it.each([
     'https://images.pexels.com/photos/1/pool.jpeg',
-    'http://example.test/a.mp4',
+    'https://example.test/a.mp4?w=200&h=300',
     '/images/hero.jpg'
   ])('keeps %s', (url) => {
     expect(mediaUrl(url)).toBe(url)
   })
 
   it.each([
+    // Browsers strip tab and newlines, turning these into //evil.test.
+    '/\t/evil.test/x.png',
+    '/\n/evil.test/x.png',
+    '/\r\\evil.test/x.png',
+    '\u0000https://x.test/a.png',
+    ' https://x.test/a.png',
+    // Mixed content and credentials.
+    'http://example.test/a.mp4',
+    'https://user:pass@x.test/a.png',
     'javascript:alert(1)',
     'JaVaScRiPt:alert(1)',
     'data:image/svg+xml,<svg onload=alert(1)>',

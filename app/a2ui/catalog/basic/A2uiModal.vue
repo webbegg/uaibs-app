@@ -27,7 +27,7 @@ const contentAttrs: Record<string, unknown> = { id: contentId }
       v-model:open="open"
       :content="contentAttrs"
       :title="a11y['aria-label']"
-      :ui="{ header: a11y['aria-label'] ? undefined : 'sr-only' }"
+      :ui="{ header: 'justify-end' }"
     >
       <component
         :is="buildChild(p.props.trigger)"

@@ -1,18 +1,27 @@
 /** Longest media URL accepted, in characters. */
 export const MAX_MEDIA_URL = 2048
 
+// Browsers strip tab and newlines inside URLs and trim the rest, so
+// `/\t/host` would load from another site: such URLs are refused outright.
+const hasControlOrSpace = (url: string) => [...url].some((c) => {
+  const code = c.charCodeAt(0)
+  return code <= 0x20 || code === 0x7F
+})
+const SITE = 'https://site.invalid'
+
 /**
  * An Image or Video URL from agent output or its data model, if it is safe
- * to load: http(s), or a path on this site. Anything else (javascript:,
- * data:, blob:, protocol-relative `//host`, relative paths, overlong) is
- * dropped and the component shows nothing.
+ * to load: https without credentials, or a path on this site (`/...`).
+ * Anything else (http:, javascript:, data:, blob:, `//host`, relative
+ * paths, whitespace or control characters, overlong) is dropped and the
+ * component shows nothing.
  */
 export function mediaUrl(url: unknown): string | undefined {
-  if (typeof url !== 'string' || !url || url.length > MAX_MEDIA_URL) return undefined
-  if (/^\/(?![/\\])/.test(url)) return url
+  if (typeof url !== 'string' || !url || url.length > MAX_MEDIA_URL || hasControlOrSpace(url)) return undefined
   try {
-    const { protocol } = new URL(url)
-    return protocol === 'https:' || protocol === 'http:' ? url : undefined
+    if (url.startsWith('/')) return new URL(url, SITE).origin === SITE ? url : undefined
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? url : undefined
   } catch {
     return undefined
   }

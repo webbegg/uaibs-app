@@ -11,7 +11,10 @@ const poster = computed(() => mediaUrl(p.props.posterUrl))
 </script>
 
 <template>
-  <!-- Plays only when the visitor asks: no autoplay. -->
+  <!--
+    Plays only when the visitor asks: no autoplay, and nothing is fetched
+    from the agent's host before that (videos have no referrer policy).
+  -->
   <video
     v-if="src"
     v-bind="a11y"
@@ -19,7 +22,7 @@ const poster = computed(() => mediaUrl(p.props.posterUrl))
     :poster="poster"
     controls
     playsinline
-    preload="metadata"
+    preload="none"
     class="w-full rounded-lg bg-inverted"
     :style="weightStyle(p.props.weight)"
   />
