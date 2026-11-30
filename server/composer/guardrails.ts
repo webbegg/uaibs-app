@@ -41,11 +41,12 @@ type Component = Record<string, unknown> & { id: string, component: string }
  * - choice: a literal enum or number (the catalog schema checks the value)
  * - choices: a list of literal enums
  * - ref, refs: child component ids
+ * - tabs: a list of `{ title: copy, child: ref }`
  * - template: a grid repeating its card over its list
  * - binding: a data-model path (see BINDINGS)
  * - action: an event (see EVENTS)
  */
-type Kind = 'copy' | 'choice' | 'choices' | 'ref' | 'refs' | 'template' | 'binding' | 'action'
+type Kind = 'copy' | 'choice' | 'choices' | 'ref' | 'refs' | 'tabs' | 'template' | 'binding' | 'action'
 
 const LAYOUT = { justify: 'choice', align: 'choice', weight: 'choice' } as const
 
@@ -58,6 +59,9 @@ const COMPONENTS: Record<string, Record<string, Kind>> = {
   Text: { text: 'copy', variant: 'choice', weight: 'choice' },
   Icon: { name: 'choice', weight: 'choice' },
   Divider: { axis: 'choice', weight: 'choice' },
+  // Images come from the hotel's assets only: the url and its alt text are bindings.
+  Image: { url: 'binding', description: 'binding', fit: 'choice', variant: 'choice', weight: 'choice' },
+  Tabs: { tabs: 'tabs', weight: 'choice' },
   // No PersonalizationNotice: pages show none for now (product decision, 2026-11-30).
   HotelHero: { headline: 'copy', subhead: 'copy', hotel: 'binding', asset: 'binding', mood: 'choice', cta: 'ref' },
   BookingWidget: { booking: 'binding', action: 'action' },
@@ -79,10 +83,15 @@ export const COPY_PROPS: Record<string, string[]> = Object.fromEntries(
   Object.entries(COMPONENTS).map(([name, props]) => [name, Object.keys(props).filter(p => props[p] === 'copy')])
 )
 
+const ASSET_FIELD = /^\/assets\/[a-z0-9_]+\/(?:url|alt)$/
+const assetOf = (path: string | undefined) => path?.split('/')[2]
+
 /** Where each binding may point. `''` is the item of a template. */
 const BINDINGS: Record<string, (path: string) => boolean> = {
   'HotelHero.hotel': p => p === '/hotel',
   'HotelHero.asset': p => /^\/assets\/[a-z0-9_]+$/.test(p),
+  'Image.url': p => ASSET_FIELD.test(p) && p.endsWith('/url'),
+  'Image.description': p => ASSET_FIELD.test(p) && p.endsWith('/alt'),
   'BookingWidget.booking': p => p === '/booking',
   'RateSummary.quote': p => p === '/quote',
   'RateSummary.hotel': p => p === '/hotel',
@@ -184,6 +193,12 @@ function bindingPath(value: unknown): string | undefined {
   return isObject(value) && typeof value['@path'] === 'string' && Object.keys(value).length === 1 ? value['@path'] : undefined
 }
 
+/** A Tabs list: at least one `{ title, child }` and nothing else. */
+function isTabList(value: unknown): value is Array<{ title: unknown, child: unknown }> {
+  return Array.isArray(value) && value.length > 0
+    && value.every(t => isObject(t) && Object.keys(t).length === 2 && 'title' in t && 'child' in t)
+}
+
 function isTemplate(value: unknown): value is { componentId: string, path: string } {
   return isObject(value) && typeof value.componentId === 'string' && typeof value.path === 'string' && Object.keys(value).length === 2
 }
@@ -207,6 +222,7 @@ function staticRefs(component: Component): string[] {
     const value = component[prop]
     if (kind === 'ref' && typeof value === 'string') return [value]
     if (kind === 'refs' && Array.isArray(value)) return value.filter(v => typeof v === 'string')
+    if (kind === 'tabs' && Array.isArray(value)) return value.map(t => isObject(t) ? t.child : undefined).filter(v => typeof v === 'string')
     return []
   })
 }
@@ -304,6 +320,13 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
         case 'refs':
           if (!Array.isArray(value) || !value.every(v => typeof v === 'string' && byId.has(v))) add('prop-value', `${where}.${prop} must list components`, c.id)
           break
+        case 'tabs':
+          if (!isTabList(value) || !value.every(t => typeof t.title === 'string' && typeof t.child === 'string' && byId.has(t.child))) {
+            add('prop-value', `${where}.${prop} must list tabs, each a written title and a component`, c.id)
+          } else {
+            value.forEach((t, i) => checkCopy(t.title as string, msg => add(msg[0], `${where}.${prop}[${i}].title contains ${msg[1]}: "${String(t.title)}"`, c.id)))
+          }
+          break
         case 'template': {
           const rule = TEMPLATES[c.component]!
           const target = isTemplate(value) ? byId.get(value.componentId) : undefined
@@ -338,6 +361,15 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
     if (c.component === 'RoomCard' && c.action !== undefined && c.choice === undefined) {
       add('prop', `${where}: a RoomCard with an action needs "choice" bound to /choice`, c.id)
     }
+    // Every image needs its alt text, from the same asset as its url.
+    if (c.component === 'Image') {
+      const url = bindingPath(c.url)
+      const description = bindingPath(c.description)
+      if (c.description === undefined) add('prop', `${where}: an Image needs "description" bound to its asset's alt text`, c.id)
+      else if (BINDINGS['Image.url']!(url ?? '') && BINDINGS['Image.description']!(description ?? '') && assetOf(url) !== assetOf(description)) {
+        add('binding-path', `${where}: the description must be the alt text of the same asset as the url`, c.id)
+      }
+    }
   }
   return violations
 }
@@ -347,9 +379,10 @@ export function copyItems(messages: unknown[]): Array<{ id: string, text: string
   return messages.flatMap((m) => {
     const surface = isObject(m) && isObject(m.createSurface) ? m.createSurface : undefined
     const components = Array.isArray(surface?.components) ? (surface.components.filter(isObject) as Component[]) : []
-    return components.flatMap(c => (COPY_PROPS[c.component] ?? [])
-      .filter(prop => typeof c[prop] === 'string' && (c[prop] as string).length > 0)
-      .map(prop => ({ id: `${c.id}.${prop}`, text: c[prop] as string })))
+    return components.flatMap(c => [
+      ...(COPY_PROPS[c.component] ?? []).map(prop => ({ id: `${c.id}.${prop}`, text: c[prop] })),
+      ...(c.component === 'Tabs' && Array.isArray(c.tabs) ? c.tabs : []).map((t, i) => ({ id: `${c.id}.tabs.${i}.title`, text: isObject(t) ? t.title : undefined }))
+    ].filter((item): item is { id: string, text: string } => typeof item.text === 'string' && item.text.length > 0))
   })
 }
 

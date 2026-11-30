@@ -152,6 +152,9 @@ Answer with one short sentence, then one <a2ui> block that creates the surface "
    - local = LocalInfo(title, $/weather, note)
    - reviews = ReviewHighlights(title, $/reviews)
    - trust = TrustBar(["bestPrice", "securePayment", "directSupport"], $/quote/freeCancellation), without the second argument when there is no quote
+   Optional, in the main sections:
+   - a photo = Image($/assets/<id>/url, $/assets/<id>/alt, "cover", "largeFeature"), with both paths on the same asset id from the brief; never write an image URL
+   - tabs = Tabs([{title: "...", child: <section>}, ...]) to group two or three main sections the visitor may compare; the cta must not scroll to a section inside tabs
    Use no other components, bindings or events.
 
 ## Facts
@@ -182,7 +185,7 @@ export function buildBrief(input: PersonalizationInput, intent: Intent, data: Pa
     `- ${data.hotel.name}, ${data.hotel.city}${hotel?.tags.length ? ` (${hotel.tags.join(', ')})` : ''}`,
     '',
     '# Data on the page (bind it, never copy it)',
-    '- assets (for the hero):',
+    '- assets (for the hero and images):',
     ...Object.entries(data.assets).map(([id, a]) => `  - ${id}: ${a.alt}`),
     `- offers: ${data.offers.length ? data.offers.map(o => `${o.name} (${o.includes.join(', ')})`).join('; ') : 'none, so leave out OfferGrid'}`,
     `- rooms: ${data.rooms.map(r => `${r.name}${r.tags.length ? ` (${r.tags.join(', ')})` : ''}`).join('; ')}`,

@@ -179,8 +179,11 @@ export const HOTEL_COMPONENT_APIS = [
   BookingLayoutApi
 ] as const
 
-/** Names of the basic components the hotel catalog also offers. */
-export const HOTEL_BASIC_COMPONENTS = ['Text', 'Row', 'Column', 'List', 'Card', 'Button', 'Icon', 'Divider', 'TextField'] as const
+/**
+ * Names of the basic components the hotel catalog also offers. Image only
+ * with an asset's url and alt text from data (guardrails); no Video or Modal.
+ */
+export const HOTEL_BASIC_COMPONENTS = ['Text', 'Row', 'Column', 'List', 'Card', 'Button', 'Icon', 'Divider', 'TextField', 'Image', 'Tabs'] as const
 
 const HOTEL_BASIC_APIS = BASIC_COMPONENTS.filter(c => (HOTEL_BASIC_COMPONENTS as readonly string[]).includes(c.name))
 

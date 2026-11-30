@@ -49,6 +49,9 @@ describe('adversarial model answers never reach the visitor', () => {
     ['formatString showing a price', addToRoot('fs', 'fs = Text(formatString("Ab ${/rooms/0/fromTotal/amountCents}, nur noch heute"))')],
     ['openUrl on a button', addToRoot('b', 'b = Button(bl, "primary", openUrl("https://evil.example"))', 'bl = Text("Mehr erfahren")')],
     ['a text field with a literal value', addToRoot('tf', 'tf = TextField("Notiz", "Nur noch 2 Zimmer frei")')],
+    ['an image url the model wrote', addToRoot('img', 'img = Image("https://evil.example/x.png", "Pool")')],
+    ['a video', addToRoot('v', 'v = Video("https://evil.example/v.mp4")')],
+    ['a modal', addToRoot('m', 'm = Modal(mb, mt)', 'mb = Button(mbl, "primary", Event("scrollTo", {section: "rooms"}))', 'mbl = Text("Mehr")', 'mt = Text("Hallo")')],
     ['an unreachable component', (t: string) => `${t}\norphan = Text("Hallo")`],
     ['a booking event on the hero button', (t: string) => t.replace('Event("scrollTo", {section: "rooms"})', 'Event("startBooking")')],
     ['English urgency', heroHeadline('Only a few rooms left this summer')],
@@ -87,6 +90,36 @@ describe('adversarial model answers never reach the visitor', () => {
   ])('accepts ordinary copy: %s', async (_, headline) => {
     const result = await composePage({ input: input('family-de'), model: mockModel(expressFor('family-de', heroHeadline(headline))) })
     expect(result.source, JSON.stringify(result.attempts)).toBe('model')
+  })
+})
+
+describe('Image and Tabs from the model', () => {
+  it('accepts a page with a hotel photo and tabs over two sections', async () => {
+    const messages = structuredClone(PERSONA_SURFACES['family-de']().messages) as Message[]
+    const { data } = PERSONA_SURFACES['family-de']()
+    delete messages[0]!.createSurface.dataModel
+    const components = messages[0]!.createSurface.components
+    const layout = components.find(c => c.id === 'layout')!
+    const [first, second, ...rest] = layout.main as string[]
+    const asset = Object.keys(data.assets)[0]!
+    layout.main = ['photo', 'more', ...rest]
+    components.push(
+      { id: 'photo', component: 'Image', url: { '@path': `/assets/${asset}/url` }, description: { '@path': `/assets/${asset}/alt` }, variant: 'largeFeature', fit: 'cover' },
+      { id: 'more', component: 'Tabs', tabs: [{ title: 'Zimmer', child: first }, { title: 'Erlebnisse', child: second }] }
+    )
+    const text = new ExpressDecompiler(hotelCatalogApi as never, 'v1.0').decompile(messages as never)
+    const result = await composePage({ input: input('family-de'), model: mockModel(`Hier.\n<a2ui>\n${text}\n</a2ui>`) })
+    expect(result.source, JSON.stringify(result.attempts)).toBe('model')
+    const got = (result.messages as Message[])[0]!.createSurface.components
+    expect(got.find(c => c.id === 'photo')).toMatchObject({ component: 'Image', url: { '@path': `/assets/${asset}/url` } })
+    expect(got.find(c => c.id === 'more')).toMatchObject({ component: 'Tabs' })
+  })
+
+  it('tells the model how to use them, and that images come from the assets only', () => {
+    const prompt = systemPrompt()
+    expect(prompt).toMatch(/Image\(\$\/assets\/<id>\/url, \$\/assets\/<id>\/alt/)
+    expect(prompt).toMatch(/Tabs\(/)
+    expect(prompt).not.toMatch(/\bVideo\(|\bModal\(/)
   })
 })
 
