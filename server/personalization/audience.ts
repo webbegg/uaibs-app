@@ -5,6 +5,7 @@
 // signals that support it, lowered by signals for another value, max 0.98.
 import type { PersonalizationInput } from '../../shared/profile/schema'
 import { EXPERIENCES, HOTELS, OFFERS, ROOMS } from '../mocks/network'
+import { consentedNetwork } from './consent'
 
 export type SignalSource = 'request' | 'session' | 'network'
 /** Why we may use it: the request itself, this visit, or the visitor's consent. */
@@ -179,15 +180,18 @@ export function describeAudience(input: PersonalizationInput): AudienceReport {
     if (v === top?.v) votes.hotel.add(item!.hotelId, s, 0.7)
   }
 
-  // C. Network profile: listed always, used only with personalisation consent.
+  // C. Network profile: listed always, used only as far as the consent covers
+  // it (personalisation on, the brands, cross-brand; see consent.ts).
   if (network) {
-    const used = network.consent.personalization
-    const n = (s: Omit<Signal, 'source' | 'basis' | 'used'>) => add(signal({ ...s, source: 'network', basis: 'consent', used }))
-    n({ id: 'network.consent', label: 'Consent', value: `personalisation ${used ? 'on' : 'off'}, cross-site ${network.consent.crossSite ? 'on' : 'off'}`, weight: 0, feeds: [] })
-    const history = network.history
+    const usable = consentedNetwork(network)
+    const n = (s: Omit<Signal, 'source' | 'basis' | 'used'>, used: boolean) => add(signal({ ...s, source: 'network', basis: 'consent', used }))
+    const { consent } = network
+    n({ id: 'network.consent', label: 'Consent', value: `personalisation ${consent.personalization ? 'on' : 'off'}, cross-brand ${consent.crossSite ? 'on' : 'off'}, brands: ${consent.brands.join(', ')}`, weight: 0, feeds: [] }, Boolean(usable))
+    // The covered stays when there are any; otherwise all, listed as not used.
+    const history = usable?.history.length ? usable.history : network.history
     const repeat = history.length >= 2 ? 0.8 : 0.5
     if (history.length) {
-      const h = n({ id: 'network.history', label: 'Past stays', value: `${history.length} at ${[...new Set(history.map(x => x.hotelId))].join(', ')}`, weight: repeat, feeds: ['hotel', 'party', 'lengthOfStay', 'budget', 'flexibility'] })
+      const h = n({ id: 'network.history', label: 'Past stays', value: `${history.length} at ${[...new Set(history.map(x => x.hotelId))].join(', ')}`, weight: repeat, feeds: ['hotel', 'party', 'lengthOfStay', 'budget', 'flexibility'] }, Boolean(usable?.history.length))
       votes.hotel.add(mode(history.map(x => x.hotelId)), h)
       const adults = mode(history.map(x => x.party.adults))!
       const children = mode(history.map(x => x.party.children))!
@@ -197,15 +201,17 @@ export function describeAudience(input: PersonalizationInput): AudienceReport {
       const plan = mode(history.map(x => x.ratePlan).filter(x => x !== undefined))
       votes.flexibility.add(plan === undefined ? undefined : plan === 'flex' ? 'flexible' : 'non-refundable', h, 0.6)
     }
+    // Network-wide: used only with cross-brand consent.
     const inferred = network.inferred
-    if (inferred?.tripPurpose) trip.add(inferred.tripPurpose, n({ id: 'network.tripPurpose', label: 'Usual trip purpose', value: inferred.tripPurpose, weight: repeat, feeds: ['tripType'] }))
-    if (inferred?.leadTimeDays !== undefined) votes.leadTime.add(leadBucket(inferred.leadTimeDays), n({ id: 'network.leadTime', label: 'Usual lead time', value: plural(inferred.leadTimeDays, 'day', 'days'), weight: 0.7, feeds: ['leadTime'] }))
-    if (inferred?.preferredBoard) n({ id: 'network.board', label: 'Preferred board', value: inferred.preferredBoard, weight: 0.6, feeds: [] })
+    const inferredUsed = Boolean(usable?.inferred)
+    if (inferred?.tripPurpose) trip.add(inferred.tripPurpose, n({ id: 'network.tripPurpose', label: 'Usual trip purpose', value: inferred.tripPurpose, weight: repeat, feeds: ['tripType'] }, inferredUsed))
+    if (inferred?.leadTimeDays !== undefined) votes.leadTime.add(leadBucket(inferred.leadTimeDays), n({ id: 'network.leadTime', label: 'Usual lead time', value: plural(inferred.leadTimeDays, 'day', 'days'), weight: 0.7, feeds: ['leadTime'] }, inferredUsed))
+    if (inferred?.preferredBoard) n({ id: 'network.board', label: 'Preferred board', value: inferred.preferredBoard, weight: 0.6, feeds: [] }, inferredUsed)
     if (inferred?.interests?.length) {
-      const s = n({ id: 'network.interests', label: 'Interests', value: inferred.interests.join(', '), weight: 0.7, feeds: ['interests'] })
+      const s = n({ id: 'network.interests', label: 'Interests', value: inferred.interests.join(', '), weight: 0.7, feeds: ['interests'] }, inferredUsed)
       for (const i of inferred.interests) votes.interests.add(i, s)
     }
-    if (network.loyaltyTier) votes.loyalty.add(network.loyaltyTier, n({ id: 'network.loyalty', label: 'Loyalty tier', value: network.loyaltyTier, weight: 0.95, feeds: ['loyalty'] }))
+    if (network.loyaltyTier) votes.loyalty.add(network.loyaltyTier, n({ id: 'network.loyalty', label: 'Loyalty tier', value: network.loyaltyTier, weight: 0.95, feeds: ['loyalty'] }, Boolean(usable?.loyaltyTier)))
   }
 
   const tripScores = trip.scores()

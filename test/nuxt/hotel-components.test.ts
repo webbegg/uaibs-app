@@ -12,14 +12,22 @@ import type { PersonaId } from '../../server/mocks/personas'
 type Messages = Array<{ createSurface: { dataModel: PageData, components: Array<Record<string, unknown>> } }>
 
 /** Renders a persona page, optionally changing its data model first. */
-async function render(persona: PersonaId, change?: (data: PageData) => void, options: { attachTo?: Element } = {}) {
+async function render(persona: PersonaId, change?: (data: PageData) => void, options: { attachTo?: Element, notice?: boolean } = {}) {
+  const { notice, ...mountOptions } = options
   const messages = structuredClone(PERSONA_SURFACES[persona]().messages) as Messages
   change?.(messages[0]!.createSurface.dataModel)
+  // Pages show no notice for now; the component stays in the catalog for later.
+  if (notice) {
+    const components = messages[0]!.createSurface.components
+    const root = components.find(c => c.id === 'root')!
+    root.children = ['notice', ...(root.children as string[])]
+    components.push({ id: 'notice', component: 'PersonalizationNotice', signals: { '@path': '/personalization/signals' }, optOut: { event: { name: 'optOutPersonalization' } } })
+  }
   const actions: ActionPayload[] = []
   const processor = new MessageProcessor([hotelCatalog], action => void actions.push(action))
   processor.processMessages(messages as never)
   const surface = processor.getSurface('page')!
-  const w = await mountSuspended(A2uiSurface, { props: { surface }, ...options })
+  const w = await mountSuspended(A2uiSurface, { props: { surface }, ...mountOptions })
   await flushPromises()
   return { w, actions, surface }
 }
@@ -42,19 +50,20 @@ describe('hotel meta labels', () => {
 describe('hotel components', () => {
   it('the notice claims AI only on composed pages (server-owned /personalization/ai)', async () => {
     const notice = (w: Awaited<ReturnType<typeof render>>['w']) => w.find('[data-a2ui-type="PersonalizationNotice"]')
-    const composed = await render('family-de')
+    expect(notice((await render('family-de')).w).exists()).toBe(false)
+    const composed = await render('family-de', undefined, { notice: true })
     expect(notice(composed.w).text()).toContain('Diese Seite wurde mit KI zusammengestellt')
     expect(notice(composed.w).text()).toContain('Standardseite anzeigen')
     composed.w.unmount()
 
-    const standard = await render('family-de', d => void (d.personalization.ai = false))
+    const standard = await render('family-de', d => void (d.personalization.ai = false), { notice: true })
     expect(notice(standard.w).text()).not.toContain('KI')
     // Neutral: the reason may be a search, viewed rooms, past stays or a campaign.
     expect(notice(standard.w).text()).toContain('Für Ihren Besuch ausgewählt')
     expect(notice(standard.w).text()).not.toContain('Standardseite anzeigen')
     standard.w.unmount()
 
-    const cold = await render('cold-start', d => void Object.assign(d.personalization, { ai: false, signals: [] }))
+    const cold = await render('cold-start', d => void Object.assign(d.personalization, { ai: false, signals: [] }), { notice: true })
     expect(notice(cold.w).exists()).toBe(false)
     cold.w.unmount()
   })
@@ -173,7 +182,7 @@ describe('hotel components', () => {
     const { w } = await render('business-madrid')
     const root = w.find('[data-a2ui-id="root"]')
     const top = root.element.children
-    expect([...top].map(e => (e as HTMLElement).dataset.a2uiType)).toEqual(['PersonalizationNotice', 'HotelHero', 'BookingWidget', 'BookingLayout'])
+    expect([...top].map(e => (e as HTMLElement).dataset.a2uiType)).toEqual(['HotelHero', 'BookingWidget', 'BookingLayout'])
     const aside = w.find('[data-a2ui-type="BookingLayout"] aside')
     expect(aside.findAll('[data-a2ui-type]').map(e => e.attributes('data-a2ui-type'))).toEqual(['RateSummary', 'LocalInfo', 'TrustBar'])
     expect(w.find('[data-a2ui-type="BookingLayout"] [data-slot="main"] [data-a2ui-type="RoomList"]').exists()).toBe(true)

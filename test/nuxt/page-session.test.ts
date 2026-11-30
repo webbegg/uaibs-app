@@ -64,11 +64,10 @@ describe('page session', () => {
     session.show(standard())
     await fire('scrollTo', { section: 'rooms' })
     await fire('startBooking', {})
-    await fire('optOutPersonalization')
     await fire('viewOffer', { offerId: 'o' })
     await flush()
     expect(posted).toHaveLength(1) // viewOffer asks the server first
-    expect(client.map(a => a.name)).toEqual(['scrollTo', 'startBooking', 'optOutPersonalization', 'viewOffer'])
+    expect(client.map(a => a.name)).toEqual(['scrollTo', 'startBooking', 'viewOffer'])
   })
 
   it('swaps in the composed page only while the visitor has not acted', async () => {
@@ -144,20 +143,21 @@ describe('page session', () => {
     expect(session.surface.value).toBeUndefined()
   })
 
-  it('renders the new page after a swap, notice included (standard → composed → standard)', async () => {
+  it('renders the new page after a swap (standard → composed → standard)', async () => {
     const { session } = setup()
     session.show(standard())
     const Page = defineComponent(() => () => session.surface.value ? h(A2uiSurface, { surface: session.surface.value }) : null)
     const w = await mountSuspended(Page)
-    const notice = () => w.find('[data-a2ui-type="PersonalizationNotice"]').text()
-    expect(notice()).not.toContain('KI')
+    const headline = () => w.find('[data-a2ui-type="HotelHero"] h1').text()
+    const before = headline()
     session.offer(composed())
     await flushPromises()
-    expect(notice()).toContain('Diese Seite wurde mit KI zusammengestellt')
-    expect(notice()).toContain('Standardseite anzeigen')
+    expect(headline()).not.toBe(before)
     session.show(standard())
     await flushPromises()
-    expect(notice()).not.toContain('KI')
+    expect(headline()).toBe(before)
+    // No personalisation notice on either page, for now.
+    expect(w.find('[data-a2ui-type="PersonalizationNotice"]').exists()).toBe(false)
     w.unmount()
   })
 

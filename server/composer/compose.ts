@@ -10,7 +10,7 @@ import { generateText, type LanguageModel, type ModelMessage } from 'ai'
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory, type A2uiRequestProcessor } from '@a2ui/agent'
 import { personalizationInputSchema, type PersonalizationInput } from '../../shared/profile/schema'
 import type { PageData } from '../../shared/hotel/page-data'
-import { HOTEL_CATALOG_ID, hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
+import { composerCatalogApi, HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
 import { HOTELS } from '../mocks/network'
 import { getPersona } from '../mocks/personas'
 import { inferIntent, reasonText, type Intent } from '../personalization/intent'
@@ -113,7 +113,7 @@ let cachedProcessor: A2uiRequestProcessor | undefined
 /** The A2UI processor for the hotel catalog: prompt snippet and parser. */
 function processor(): A2uiRequestProcessor {
   cachedProcessor ??= new A2uiGenerator(
-    [new CatalogConfig(hotelCatalogApi as never)],
+    [new CatalogConfig(composerCatalogApi as never)],
     undefined,
     // Only createSurface: the prompt then teaches no data-model writes.
     new ExpressFormatFactory({ surfaceId: PAGE_SURFACE_ID, allowedMessages: ['createSurface'] })
@@ -126,10 +126,9 @@ export function systemPrompt(): string {
 Answer with one short sentence, then one <a2ui> block that creates the surface "page".
 
 ## The page
-1. root = Column([notice, hero, booking, layout]), with layout = BookingLayout([...main sections], [...side sections]). Main sections: offers, rooms, experiences, reviews. Side sections, in this order when used: quote, local, trust.
-2. notice = PersonalizationNotice($/personalization/signals, Event("optOutPersonalization")). Always.
-3. hero = HotelHero(headline, subhead, $/hotel, $/assets/<id>, mood, cta). Pick the asset id from the brief that best fits the visitor. The cta is optional: Button(label, "primary", Event("scrollTo", {section: "<a section variable>"})) with label = Text("...").
-4. Sections. Choose two to four main sections and order them by what matters most to this visitor; add the side sections that apply. Leave out those the brief marks unavailable:
+1. root = Column([hero, booking, layout]), with layout = BookingLayout([...main sections], [...side sections]). Main sections: offers, rooms, experiences, reviews. Side sections, in this order when used: quote, local, trust.
+2. hero = HotelHero(headline, subhead, $/hotel, $/assets/<id>, mood, cta). Pick the asset id from the brief that best fits the visitor. The cta is optional: Button(label, "primary", Event("scrollTo", {section: "<a section variable>"})) with label = Text("...").
+3. Sections. Choose two to four main sections and order them by what matters most to this visitor; add the side sections that apply. Leave out those the brief marks unavailable:
    - booking = BookingWidget($/booking, Event("searchAvailability", {booking: $/booking}))
    - quote = RateSummary($/quote, $/hotel, $/booking, Event("startBooking", {quote: $/quote})), only when a quote is available
    - offers = OfferGrid(title, _template($/offers, offer_card)) with offer_card = OfferCard($, pitch, Event("viewOffer", {offerId: $id}))

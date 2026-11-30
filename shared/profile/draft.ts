@@ -38,6 +38,9 @@ export interface ProfileDraft {
   }
 }
 
+/** The legal entities of the mock network; a custom profile's consent covers them all. */
+export const NETWORK_BRANDS = ['UAI Resorts S.L.', 'UAI Urban Hotels S.A.']
+
 const DAY_MS = 86_400_000
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 const nightsBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS)
@@ -131,7 +134,7 @@ export function inputFromDraft(d: ProfileDraft): PersonalizationInput {
     session,
     network: {
       networkId: 'nw_demo_custom',
-      consent: { personalization: n.personalization, crossSite: n.crossSite, at: localTime, brands: ['UAI Hotels'] },
+      consent: { personalization: n.personalization, crossSite: n.crossSite, at: localTime, brands: [...NETWORK_BRANDS] },
       history,
       ...(Object.keys(inferred).length && { inferred }),
       loyaltyTier: n.loyaltyTier
@@ -188,7 +191,7 @@ export const DRAFT_TEMPLATES: Array<{ id: string, label: string, description: st
     draft: () => base((d) => {
       Object.assign(d, { locale: 'en-US', market: 'US', city: 'Austin', referrer: 'direct', localTime: '2027-03-15T08:10', utcOffset: '-05:00' })
       d.search = { enabled: true, hotelId: 'uai-madrid-ifema', checkIn: '2027-04-05', nights: 21, adults: 1, childAges: [] }
-      Object.assign(d.network, { enabled: true, personalization: true, loyaltyTier: 'member', tripPurpose: 'business', stays: 2, stayHotelId: 'uai-madrid-ifema', stayNights: 5, stayAdults: 1, interests: ['coworking'] })
+      Object.assign(d.network, { enabled: true, personalization: true, crossSite: true, loyaltyTier: 'member', tripPurpose: 'business', stays: 2, stayHotelId: 'uai-madrid-ifema', stayNights: 5, stayAdults: 1, interests: ['coworking'] })
     })
   }
 ]

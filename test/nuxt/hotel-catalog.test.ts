@@ -56,8 +56,8 @@ describe('hotel catalog rendering (hand-written persona surfaces)', () => {
 
     const text = w.text()
     expect(text).toContain(data.hotel.name)
-    // The AI notice is always present.
-    expect(w.find('[data-a2ui-type="PersonalizationNotice"]').exists()).toBe(true)
+    // No personalisation notice, for now.
+    expect(w.find('[data-a2ui-type="PersonalizationNotice"]').exists()).toBe(false)
     // Prices on the page are exactly the tool prices, formatted for the locale.
     for (const room of data.rooms.filter(r => r.fromTotal)) {
       const price = new Intl.NumberFormat(data.meta.locale, { style: 'currency', currency: data.meta.currency, maximumFractionDigits: 0 }).format(room.fromTotal!.amountCents / 100)

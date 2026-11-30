@@ -139,7 +139,7 @@ export const LocalInfoApi = {
 export const PersonalizationNoticeApi = {
   name: 'PersonalizationNotice',
   schema: z.object({
-    signals: bound('Required on every personalised page. Bind to `/personalization/signals`.'),
+    signals: bound('Why the visitor sees this page. Bind to `/personalization/signals`.'),
     optOut: action('Event `optOutPersonalization`: shows the standard page.').optional()
   }).strict()
 } satisfies ComponentApi
@@ -182,10 +182,24 @@ export const HOTEL_COMPONENT_APIS = [
 /** Names of the basic components the hotel catalog also offers. */
 export const HOTEL_BASIC_COMPONENTS = ['Text', 'Row', 'Column', 'List', 'Card', 'Button', 'Icon', 'Divider', 'TextField'] as const
 
+const HOTEL_BASIC_APIS = BASIC_COMPONENTS.filter(c => (HOTEL_BASIC_COMPONENTS as readonly string[]).includes(c.name))
+
 /** API-only catalog (no renderers), for the server: validation and `toJson()`. */
 export const hotelCatalogApi = new Catalog(
   HOTEL_CATALOG_ID,
   '1.0',
-  [...BASIC_COMPONENTS.filter(c => (HOTEL_BASIC_COMPONENTS as readonly string[]).includes(c.name)), ...HOTEL_COMPONENT_APIS],
+  [...HOTEL_BASIC_APIS, ...HOTEL_COMPONENT_APIS],
+  BASIC_FUNCTIONS
+)
+
+/**
+ * What the composer may use: the hotel catalog without PersonalizationNotice,
+ * which pages do not show for now (product decision, 2026-11-30). The model
+ * is not told about it, and the parser rejects it.
+ */
+export const composerCatalogApi = new Catalog(
+  HOTEL_CATALOG_ID,
+  '1.0',
+  [...HOTEL_BASIC_APIS, ...HOTEL_COMPONENT_APIS.filter(c => c !== PersonalizationNoticeApi)],
   BASIC_FUNCTIONS
 )

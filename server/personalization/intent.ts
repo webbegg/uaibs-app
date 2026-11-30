@@ -3,10 +3,11 @@
 // cheap, testable and explainable. The LLM only writes copy and picks layout.
 //
 // Priority: this session's search > what was viewed > network history (only
-// with personalisation consent) > campaign. A campaign that matches the
+// what the consent covers, see consent.ts) > campaign. A campaign that matches the
 // chosen segment is listed as a supporting reason.
 import type { PersonalizationInput } from '../../shared/profile/schema'
 import { EXPERIENCES, HOTELS, OFFERS, ROOMS } from '../mocks/network'
+import { consentedNetwork } from './consent'
 
 export type Segment = 'family' | 'couple' | 'business' | 'neutral'
 export type Tier = 'context' | 'session' | 'network'
@@ -121,11 +122,14 @@ function fromViewed(input: PersonalizationInput): Omit<Intent, 'tiers'> | undefi
 }
 
 function fromNetwork(input: PersonalizationInput): Omit<Intent, 'tiers'> | undefined {
-  const network = input.network
-  if (!network?.consent.personalization || !network.history.length) return undefined
+  const network = consentedNetwork(input.network)
+  if (!network?.history.length) return undefined
+  const hotelId = mode(network.history.map(h => h.hotelId))!
   const purpose = network.inferred?.tripPurpose
-  const segment: Segment = purpose === 'business' || purpose === 'family' || purpose === 'couple' ? purpose : 'neutral'
-  const hotelId = mode(network.history.map(h => h.hotelId)) ?? DEFAULT_HOTEL[segment]
+  // Without a usable trip purpose, the hotel the visitor keeps choosing says it.
+  const segment: Segment = purpose === 'business' || purpose === 'family' || purpose === 'couple'
+    ? purpose
+    : purpose ? 'neutral' : segmentOfHotel(hotelId)
   const adults = mode(network.history.map(h => h.party.adults)) ?? 2
   const withChildren = network.history.some(h => h.party.children > 0)
   const lead = network.inferred?.leadTimeDays
