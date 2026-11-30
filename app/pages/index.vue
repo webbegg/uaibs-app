@@ -38,7 +38,10 @@ const { agentActive } = useWebMcp(session, {
   })
 })
 onBeforeUnmount(() => agentBooking.value?.answer(false))
-const agentLabel = computed(() => createHotelMeta(pageMeta()?.locale).t('agentActive'))
+const agentMeta = computed(() => createHotelMeta(pageMeta()?.locale))
+const agentLabel = computed(() => agentMeta.value.t('agentActive'))
+// What the agent changed last stays undoable until the visitor or a newer action moves on.
+const agentChange = session.agentChange
 
 function beginBooking(quote: QuoteView) {
   handoff.value = { quote, ...pageMeta()! }
@@ -118,7 +121,7 @@ function onClientAction(action: ActionPayload) {
     <div
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center"
+      class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-wrap items-center justify-center gap-2"
     >
       <Transition
         enter-from-class="opacity-0 translate-y-2"
@@ -136,6 +139,34 @@ function onClientAction(action: ActionPayload) {
           :label="agentLabel"
           class="rounded-full px-3 py-1.5 shadow-lg"
         />
+      </Transition>
+      <Transition
+        enter-from-class="opacity-0 translate-y-2"
+        leave-to-class="opacity-0 translate-y-2"
+        enter-active-class="transition duration-200"
+        leave-active-class="transition duration-200"
+      >
+        <div
+          v-if="agentChange"
+          data-part="agent-change"
+          class="pointer-events-auto flex items-center gap-2 rounded-full bg-inverted py-1 ps-3 pe-1 text-sm text-inverted shadow-lg"
+        >
+          <UIcon
+            name="i-lucide-bot"
+            class="size-4"
+          />
+          {{ agentMeta.t('agentChanged') }}
+          <UButton
+            data-part="agent-undo"
+            size="sm"
+            color="neutral"
+            variant="solid"
+            icon="i-lucide-undo-2"
+            class="rounded-full"
+            :label="agentMeta.t('undo')"
+            @click="agentChange.undo()"
+          />
+        </div>
       </Transition>
     </div>
   </UContainer>
