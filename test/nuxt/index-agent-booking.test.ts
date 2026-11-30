@@ -106,4 +106,35 @@ describe('booking page: what the visitor\'s agent changed', () => {
     expect(part('agent-undo')).toBeNull()
     page.unmount()
   })
+
+  it('ignores a second click on Undo while the pill fades out', async () => {
+    const page = await mountPage()
+    const errors: unknown[] = []
+    const onError = (e: unknown) => void errors.push(e)
+    process.on('unhandledRejection', onError)
+    try {
+      await tools.get('select_room')!.execute(INPUT)
+      await tick()
+      const undo = part('agent-undo')!
+      undo.click()
+      undo.click() // the leaving pill can still be clicked
+      await tick()
+    } finally {
+      process.off('unhandledRejection', onError)
+    }
+    expect(errors).toEqual([])
+    page.unmount()
+  })
+
+  it('declines the agent\'s pending booking when the visitor undoes its room choice', async () => {
+    const page = await mountPage()
+    const started = track(tools.get('start_booking')!.execute(INPUT))
+    await tick()
+    expect(part('agent-confirm-button')).not.toBeNull()
+    part('agent-undo')!.click()
+    expect(await settled(started)).toEqual({ e: 'the visitor declined the booking' })
+    expect(part('agent-confirm-button')).toBeNull()
+    expect(navigateTo).not.toHaveBeenCalled()
+    page.unmount()
+  })
 })
