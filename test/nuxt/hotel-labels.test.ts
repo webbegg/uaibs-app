@@ -32,6 +32,13 @@ describe('hotel labels', () => {
     expect(boardLabel(t, 'constructor')).toBe('Constructor')
   })
 
+  it('falls back to en-GB and EUR when /meta has an invalid locale or currency', () => {
+    const meta = createHotelMeta('!!', 'not-a-currency')
+    expect([meta.locale, meta.currency]).toEqual(['en-GB', 'EUR'])
+    expect(meta.money(12000)).toBe('€120')
+    expect(createHotelMeta('de-DE', '??').money(12000)).toMatch(/120\s€/)
+  })
+
   it('counts nights between ISO dates', () => {
     expect(nightsBetween('2027-03-28', '2027-03-29')).toBe(1)
     expect(nightsBetween('2027-08-02', '2027-08-09')).toBe(7)

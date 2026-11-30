@@ -6,7 +6,8 @@ import { z } from 'zod'
 import type { PersonalizationInput } from '../../shared/profile/schema'
 import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
 import { buildPageData, quoteFor, RateNotSoldError } from '../a2ui/page-data'
-import { inferIntent, reasonText } from '../personalization/intent'
+import { reasonText } from '../personalization/intent'
+import { pageBasis } from './compose'
 import { searchAvailability, ToolError } from '../tools'
 
 export class ActionError extends Error {
@@ -75,9 +76,10 @@ function quoteOrReject<T>(run: () => T): T {
   }
 }
 
-export function handleAction(input: PersonalizationInput, body: unknown): ActionResult {
+export function handleAction(profile: PersonalizationInput, body: unknown): ActionResult {
   const { action } = parse(actionMessageSchema, body, 'action message')
-  const intent = inferIntent(input)
+  // The same hotel and signals as the page the visitor sees, even for an unusable profile.
+  const { input, intent } = pageBasis(profile)
 
   switch (action.name) {
     case 'searchAvailability': {
