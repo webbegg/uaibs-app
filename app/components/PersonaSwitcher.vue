@@ -8,9 +8,9 @@ const cookie = useCookie<string>('uaibs_persona', { path: '/', sameSite: 'lax' }
 // A `?persona=` in the URL becomes the remembered choice.
 if (personaQuery.value.persona && data.value?.current) cookie.value = data.value.current
 
-const items = computed(() => (data.value?.personas ?? []).map(p => ({ label: p.label, value: p.id, description: p.description })))
+const items = computed(() => (data.value?.personas ?? []).map(p => ({ label: p.label, value: p.id as string, description: p.description })))
 
-const selected = computed({
+const selected = computed<string | undefined>({
   get: () => data.value?.current,
   set: (id) => {
     if (!id || id === data.value?.current) return
