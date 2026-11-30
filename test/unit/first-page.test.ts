@@ -51,9 +51,18 @@ describe('page basis: any visitor input gives a page', () => {
     expect(basis.intent.segment).toBe('family')
   })
 
-  it('the standard page needs no model and carries the server data', () => {
+  it('the standard page needs no model, carries the server data and does not claim AI', () => {
     const { messages, data } = standardPageFor(family)
     expect(dataOf(messages)).toEqual(data)
+    expect(data.personalization.ai).toBe(false)
+  })
+
+  it('only model pages say they were composed with AI', async () => {
+    const page = await composePage({ input: family, model: mockModel(expressFor('family-de')) })
+    expect(page.data.personalization.ai).toBe(true)
+    expect((dataOf(page.messages) as { personalization: { ai: boolean } }).personalization.ai).toBe(true)
+    const fallback = await composePage({ input: family })
+    expect(fallback.data.personalization.ai).toBe(false)
   })
 })
 

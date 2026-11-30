@@ -1,28 +1,35 @@
 <script setup lang="ts">
-import { MessageProcessor, type SurfaceModel } from '@a2ui/web_core'
 import { A2uiSurface } from '~/a2ui'
-import { hotelCatalog } from '~/a2ui/catalog/hotel'
 
 // Demo page: the hand-written hotel page for the persona picked in the
-// header. Actions are only shown as toasts until the composer exists (T7).
-const toast = useToast()
-const { data } = await useFetch('/api/dev/page', { query: usePersonaQuery() })
+// header. Search and Book go to the real action endpoint; page events
+// (scroll, continue, opt-out) are only shown as toasts.
+// Demo only, like its API: not found when the persona switcher is off.
+if (!useRuntimeConfig().public.personaSwitcher) {
+  throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
+}
 
-const surface = shallowRef<SurfaceModel>()
-onMounted(() => {
-  const processor = new MessageProcessor([hotelCatalog], (action) => {
-    toast.add({ title: `Action: ${action.name}`, description: JSON.stringify(action.context), icon: 'i-lucide-zap' })
-  })
-  processor.processMessages((data.value?.messages ?? []) as never)
-  surface.value = processor.getSurface('page')
+const toast = useToast()
+const { data, error } = await useFetch('/api/dev/page', { query: usePersonaQuery() })
+const session = usePageSession((action) => {
+  toast.add({ title: `Action: ${action.name}`, description: JSON.stringify(action.context), icon: 'i-lucide-zap' })
 })
+if (data.value) session.show(data.value.messages)
 </script>
 
 <template>
   <UContainer class="py-8">
     <A2uiSurface
-      v-if="surface"
-      :surface="surface"
+      v-if="session.surface.value"
+      :surface="session.surface.value"
+    />
+    <UAlert
+      v-else-if="error"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="The demo page could not be loaded."
+      :description="error.message"
     />
   </UContainer>
 </template>

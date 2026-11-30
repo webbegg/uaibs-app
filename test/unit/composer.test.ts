@@ -106,6 +106,7 @@ describe('composePage', () => {
     const result = await composePage({ input: input('family-de'), model })
     expect(result).toMatchObject({ source: 'model', attempts: [{ problems: [] }] })
     const data = buildPageData({ hotelId: 'uai-mallorca-family', locale: 'de-DE', stay: inferIntent(input('family-de')).stay, signals: result.data.personalization.signals })
+    data.personalization.ai = true
     expect((result.messages as Message[])[0]!.createSurface.dataModel).toEqual(data)
     expect(checkPage(result.messages.map(m => ({ ...m, createSurface: { ...(m as Message).createSurface, dataModel: undefined } })), result.data)).toEqual([])
 
