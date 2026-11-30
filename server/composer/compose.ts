@@ -19,6 +19,7 @@ import { PAGE_SURFACE_ID, standardPage } from '../a2ui/fixtures'
 import { checkPage, copyItems } from './guardrails'
 import { modelPolicyCheck, type PolicyCheck } from './policy'
 import { pageKey, type PageCache } from './page-cache'
+import type { SingleFlight } from './single-flight'
 
 export interface ComposeAttempt {
   /** Why the page was rejected; empty when it was used. */
@@ -55,7 +56,21 @@ export interface ComposeOptions {
    * Asked once before composing (up to `maxAttempts` model calls plus their
    * policy checks). False serves the standard page: the rate limit.
    */
-  allowModelCall?: () => boolean
+  allowModelCall?: () => boolean | Promise<boolean>
+  /**
+   * Concurrent misses with the same brief share one composition: one rate
+   * limit check and one set of model calls.
+   */
+  flights?: SingleFlight
+}
+
+type FallbackReason = NonNullable<ComposeResult['fallbackReason']>
+
+/** One composition: the model's page, or why there is none. */
+interface Composition {
+  messages?: unknown[]
+  reason?: FallbackReason
+  attempts: ComposeAttempt[]
 }
 
 export interface PageBasis {
@@ -206,9 +221,9 @@ function withDataModel(messages: unknown[], data: PageData): unknown[] {
 }
 
 export async function composePage(options: ComposeOptions): Promise<ComposeResult> {
-  const { model, maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS, cache } = options
+  const { model, cache } = options
   const { input, intent, data } = pageBasis(options.input)
-  const fallback = (fallbackReason: NonNullable<ComposeResult['fallbackReason']>, attempts: ComposeAttempt[]): ComposeResult =>
+  const fallback = (fallbackReason: FallbackReason, attempts: ComposeAttempt[]): ComposeResult =>
     ({ messages: standardPage(data, intent.segment).messages, data, intent, source: 'fallback', fallbackReason, attempts })
 
   if (!model) return fallback('no-model', [])
@@ -216,12 +231,58 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
   const system = systemPrompt()
   const brief = buildBrief(input, intent, data)
   const key = pageKey(system, brief)
-  const hit = cache?.get(key)
   // Same brief, so the same page; checked again against this visitor's data.
-  if (hit && !checkPage(hit, data).length) {
-    return { ...withData(hit, data), intent, source: 'model', cached: true, attempts: [] }
+  const reuse = (messages: unknown[]): ComposeResult | undefined => checkPage(messages, data).length
+    ? undefined
+    : { ...withData(messages, data), intent, source: 'model', cached: true, attempts: [] }
+  // A store that fails is a miss: the visitor still gets a page.
+  const hit = await cache?.get(key).catch(storeFailed('cache read'))
+  const cached = hit && reuse(hit)
+  if (cached) return cached
+
+  const compose = () => composeFresh(options, model, { system, brief, key, input, data })
+  let outcome: Composition
+  let shared: boolean
+  for (let round = 0; ; round++) {
+    const flight = options.flights?.run(key, compose) ?? { shared: false, result: compose() }
+    shared = flight.shared
+    outcome = await untilAborted(flight.result, options.abortSignal)
+    // The visitor who started it left: the next one in line leads, the others join it.
+    if (!shared || outcome.reason !== 'aborted' || options.abortSignal?.aborted || round >= 2) break
   }
-  if (options.allowModelCall && !options.allowModelCall()) return fallback('rate-limited', [])
+  if (!outcome.messages) return fallback(outcome.reason ?? 'invalid', shared ? [] : outcome.attempts)
+  if (shared) return reuse(outcome.messages) ?? fallback('invalid', [])
+  return { ...withData(outcome.messages, data), intent, source: 'model', cached: false, attempts: outcome.attempts }
+}
+
+const storeFailed = (what: string) => (err: unknown) => {
+  console.warn(`[composer] ${what} failed`, err)
+  return undefined
+}
+
+/** The composition, or 'aborted' as soon as this visitor leaves (a shared one goes on for the others). */
+function untilAborted(composition: Promise<Composition>, signal?: AbortSignal): Promise<Composition> {
+  if (!signal) return composition
+  const aborted: Composition = { reason: 'aborted', attempts: [] }
+  if (signal.aborted) return Promise.resolve(aborted)
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve(aborted)
+    signal.addEventListener('abort', onAbort, { once: true })
+    composition.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort))
+  })
+}
+
+/** Rate limit, model calls with one retry, guardrails and policy check; caches the page it accepts. */
+async function composeFresh(
+  options: ComposeOptions,
+  model: LanguageModel,
+  { system, brief, key, input, data }: { system: string, brief: string, key: string, input: PersonalizationInput, data: PageData }
+): Promise<Composition> {
+  const { maxAttempts = 2, timeoutMs = DEFAULT_COMPOSE_TIMEOUT_MS, cache } = options
+  const fallback = (reason: FallbackReason, attempts: ComposeAttempt[]): Composition => ({ reason, attempts })
+  // Fail closed: if the limit cannot be checked, no model call.
+  const allowed = !options.allowModelCall || await Promise.resolve().then(options.allowModelCall).catch(() => (storeFailed('rate limit')(undefined), false))
+  if (!allowed) return fallback('rate-limited', [])
 
   const policy = options.policy ?? modelPolicyCheck(model)
   const conversation: ModelMessage[] = [{ role: 'user', content: brief }]
@@ -256,8 +317,8 @@ export async function composePage(options: ComposeOptions): Promise<ComposeResul
     }
     attempts.push({ problems })
     if (!problems.length) {
-      cache?.set(key, messages)
-      return { ...withData(messages, data), intent, source: 'model', cached: false, attempts }
+      await cache?.set(key, messages).catch(storeFailed('cache write'))
+      return { messages, attempts }
     }
     conversation.push(
       { role: 'assistant', content: text },

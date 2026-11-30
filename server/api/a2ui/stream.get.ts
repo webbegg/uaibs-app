@@ -1,5 +1,5 @@
 import { composePage } from '../../composer/compose'
-import { allowCompose, composerCache } from '../../composer/instance'
+import { allowCompose, composerCache, composerFlights } from '../../composer/instance'
 import { composerModel } from '../../composer/model'
 import { streamPage } from '../../composer/stream'
 
@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
     model,
     abortSignal: abort.signal,
     cache: composerCache(event),
+    flights: composerFlights,
     allowModelCall: () => allowCompose(event)
   })
   streamPage(send, compose)
