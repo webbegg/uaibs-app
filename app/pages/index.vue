@@ -42,6 +42,13 @@ const agentMeta = computed(() => createHotelMeta(pageMeta()?.locale))
 const agentLabel = computed(() => agentMeta.value.t('agentActive'))
 // What the agent changed last stays undoable until the visitor or a newer action moves on.
 const agentChange = session.agentChange
+// Undo means "not what my agent did": it also declines the booking the agent
+// is waiting on, so the dialog never shows a quote the page no longer has.
+// The pill can still be clicked while it fades out: later clicks do nothing.
+function undoAgentChange() {
+  if (!agentChange.value?.undo()) return
+  agentBooking.value?.answer(false)
+}
 
 function beginBooking(quote: QuoteView) {
   handoff.value = { quote, ...pageMeta()! }
@@ -164,7 +171,7 @@ function onClientAction(action: ActionPayload) {
             icon="i-lucide-undo-2"
             class="rounded-full"
             :label="agentMeta.t('undo')"
-            @click="agentChange.undo()"
+            @click="undoAgentChange"
           />
         </div>
       </Transition>
