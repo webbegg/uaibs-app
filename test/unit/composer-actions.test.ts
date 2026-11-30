@@ -30,6 +30,17 @@ describe('handleAction', () => {
     expect(byPath['/quote']).toEqual(expected.quote)
   })
 
+  it('names the action in the error, so an agent knows which call failed', () => {
+    expect(() => handleAction(input(), action('searchAvailability', { booking: {} }))).toThrow(/^invalid searchAvailability: /)
+    expect(() => handleAction(input(), action('selectRoom', {}))).toThrow(/^invalid selectRoom: /)
+  })
+
+  it('returns the agent output for a call from the visitor\'s agent, and rejects an unknown caller', () => {
+    const { output } = handleAction(input(), { ...action('searchAvailability', { booking: STAY }), caller: 'webmcp' })
+    expect(output).toMatchObject({ booking: STAY })
+    expect(() => handleAction(input(), { ...action('searchAvailability', { booking: STAY }), caller: 'root' })).toThrow(ActionError)
+  })
+
   it('selectRoom quotes that room for the stay', () => {
     const { messages } = handleAction(input(), action('selectRoom', { roomId: 'mallorca-family-suite', booking: STAY }))
     const [update] = messages as Update[]

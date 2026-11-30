@@ -18,7 +18,8 @@ const MESSAGES = {
     lowestRate: 'Lowest rate', from: 'From', book: 'Book', forStay: 'for {n} {night}, taxes included', flexible: 'Flexible cancellation',
     nonRefundableTerms: 'The full amount is charged if you cancel.', noDatesRates: 'Choose your dates to see rates.',
     yourStay: 'Your stay', fromTime: 'from {time}', untilTime: 'until {time}', chooseRate: 'Choose a room and rate to continue', stepDates: 'Dates', stepRoom: 'Room',
-    board_RO: 'Room only', board_BB: 'Bed and breakfast', board_HB: 'Half board', board_AI: 'All inclusive'
+    board_RO: 'Room only', board_BB: 'Bed and breakfast', board_HB: 'Half board', board_AI: 'All inclusive',
+    agentActive: 'Your assistant is using this page'
   },
   es: {
     checkIn: 'Entrada', checkOut: 'Salida', adults: 'Adultos', children: 'Niños', childAge: 'Edad del niño {n}', search: 'Buscar',
@@ -34,7 +35,8 @@ const MESSAGES = {
     lowestRate: 'Tarifa más baja', from: 'Desde', book: 'Reservar', forStay: 'por {n} {night}, impuestos incluidos', flexible: 'Cancelación flexible',
     nonRefundableTerms: 'Si cancelas, se cobra el importe total.', noDatesRates: 'Elige tus fechas para ver las tarifas.',
     yourStay: 'Tu estancia', fromTime: 'desde las {time}', untilTime: 'hasta las {time}', chooseRate: 'Elige habitación y tarifa para continuar', stepDates: 'Fechas', stepRoom: 'Habitación',
-    board_RO: 'Solo alojamiento', board_BB: 'Alojamiento y desayuno', board_HB: 'Media pensión', board_AI: 'Todo incluido'
+    board_RO: 'Solo alojamiento', board_BB: 'Alojamiento y desayuno', board_HB: 'Media pensión', board_AI: 'Todo incluido',
+    agentActive: 'Tu asistente está usando esta página'
   },
   de: {
     checkIn: 'Anreise', checkOut: 'Abreise', adults: 'Erwachsene', children: 'Kinder', childAge: 'Alter Kind {n}', search: 'Suchen',
@@ -50,7 +52,8 @@ const MESSAGES = {
     lowestRate: 'Niedrigster Tarif', from: 'Ab', book: 'Buchen', forStay: 'für {n} {night}, inkl. Steuern', flexible: 'Flexible Stornierung',
     nonRefundableTerms: 'Bei Stornierung wird der volle Betrag berechnet.', noDatesRates: 'Wählen Sie Ihre Daten, um die Tarife zu sehen.',
     yourStay: 'Ihr Aufenthalt', fromTime: 'ab {time} Uhr', untilTime: 'bis {time} Uhr', chooseRate: 'Wählen Sie Zimmer und Tarif, um fortzufahren', stepDates: 'Daten', stepRoom: 'Zimmer',
-    board_RO: 'Nur Übernachtung', board_BB: 'Übernachtung mit Frühstück', board_HB: 'Halbpension', board_AI: 'All inclusive'
+    board_RO: 'Nur Übernachtung', board_BB: 'Übernachtung mit Frühstück', board_HB: 'Halbpension', board_AI: 'All inclusive',
+    agentActive: 'Ihr Assistent nutzt diese Seite'
   },
   fr: {
     checkIn: 'Arrivée', checkOut: 'Départ', adults: 'Adultes', children: 'Enfants', childAge: 'Âge de l’enfant {n}', search: 'Rechercher',
@@ -66,7 +69,8 @@ const MESSAGES = {
     lowestRate: 'Tarif le plus bas', from: 'À partir de', book: 'Réserver', forStay: 'pour {n} {night}, taxes incluses', flexible: 'Annulation flexible',
     nonRefundableTerms: 'Le montant total est facturé en cas d’annulation.', noDatesRates: 'Choisissez vos dates pour voir les tarifs.',
     yourStay: 'Votre séjour', fromTime: 'à partir de {time}', untilTime: 'jusqu’à {time}', chooseRate: 'Choisissez une chambre et un tarif pour continuer', stepDates: 'Dates', stepRoom: 'Chambre',
-    board_RO: 'Chambre seule', board_BB: 'Chambre et petit-déjeuner', board_HB: 'Demi-pension', board_AI: 'Tout compris'
+    board_RO: 'Chambre seule', board_BB: 'Chambre et petit-déjeuner', board_HB: 'Demi-pension', board_AI: 'Tout compris',
+    agentActive: 'Votre assistant utilise cette page'
   }
 } as const
 

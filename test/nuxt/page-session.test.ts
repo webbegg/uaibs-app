@@ -177,6 +177,60 @@ describe('page session', () => {
     expect(session.surface.value!.dataModel.get('/quote/roomName')).toBe('Clicked room')
   })
 
+  describe('calls from the visitor\'s agent (WebMCP)', () => {
+    it('go through the same round trip, update the page, and resolve with the output', async () => {
+      const posted: unknown[] = []
+      const { session } = setup({ post: async body => (posted.push(body), { handled: true, messages: [quoteUpdate('Agent room')], output: { quote: 'q' } }) })
+      session.show(standard())
+      await expect(session.call('selectRoom', { roomId: 'x' })).resolves.toEqual({ quote: 'q' })
+      expect(posted).toEqual([{ version: '1.0', caller: 'webmcp', action: expect.objectContaining({ name: 'selectRoom', surfaceId: 'page', sourceComponentId: 'webmcp', context: { roomId: 'x' } }) }])
+      expect(session.surface.value!.dataModel.get('/quote/roomName')).toBe('Agent room')
+      // The agent acted for the visitor: no swap under it.
+      expect(session.offer(composed())).toBe(false)
+    })
+
+    it('reject with the server message, and for events only the page handles', async () => {
+      const error = Object.assign(new Error('400'), { data: { data: { message: 'invalid selectRoom' } } })
+      const { session, errors } = setup({ post: async () => Promise.reject(error) })
+      await expect(session.call('selectRoom', {})).rejects.toThrow(/no page/)
+      session.show(standard())
+      await expect(session.call('selectRoom', {})).rejects.toThrow('invalid selectRoom')
+      expect(errors).toEqual([]) // the agent gets the error, the visitor no toast
+      await expect(session.call('startBooking', {})).rejects.toThrow(/not available/)
+    })
+
+    it('reject when a later action outdated the answer', async () => {
+      const answers = [deferred<ActionResponse>(), deferred<ActionResponse>()]
+      let call = 0
+      const { session } = setup({ post: () => answers[call++]!.promise })
+      session.show(standard())
+      const first = session.call('selectRoom', { roomId: 'a' })
+      void session.call('selectRoom', { roomId: 'b' })
+      answers[1]!.resolve({ handled: true, messages: [quoteUpdate('B')] })
+      answers[0]!.resolve({ handled: true, messages: [quoteUpdate('A')] })
+      await expect(first).rejects.toThrow(/outdated/)
+    })
+
+    it('settle when the page is replaced, and resolve once the page is updated even if a listener throws', async () => {
+      const answer = deferred<ActionResponse>()
+      const replaced = setup({ post: () => answer.promise })
+      replaced.session.show(standard())
+      const pending = replaced.session.call('selectRoom', {})
+      replaced.session.show(standard())
+      answer.resolve({ handled: true, messages: [] })
+      await expect(pending).rejects.toThrow(/outdated/)
+
+      const { session } = setup({
+        post: async () => ({ handled: true, messages: [quoteUpdate('Agent')], output: 'ok' }),
+        onApplied: () => {
+          throw new Error('listener')
+        }
+      })
+      session.show(standard())
+      await expect(session.call('selectRoom', {})).resolves.toBe('ok')
+    })
+  })
+
   it('refuses messages without a page surface, keeping the current page', () => {
     const onError = vi.fn()
     const { session } = setup({ onError })
