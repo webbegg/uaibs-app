@@ -2,37 +2,17 @@
 // tools alone, as `updateDataModel` messages, with no model call (research §6,
 // step 3).
 import { z } from 'zod'
-import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
-import { buildPageData, quoteFor, RateNotSoldError } from '../a2ui/page-data'
+import { buildPageData, quoteFor } from '../a2ui/page-data'
 import { reasonText } from '../personalization/intent'
-import { searchAvailability, ToolError } from '../tools'
+import { searchAvailability } from '../tools'
+import { HOTEL_INFO_ACTIONS } from './hotel-info'
 import { ActionError, createRegistry, defineAction } from './registry'
-
-const stayDate = z.iso.date()
-const bookingSchema = z.object({
-  checkIn: stayDate,
-  checkOut: stayDate,
-  adults: z.int().min(1).max(8),
-  children: z.array(z.int().min(0).max(17)).max(6).describe('Ages of the children')
-})
+import { bookingSchema, roomIdSchema, tool, update } from './shared'
 // A chosen rate names both its plan and its board; an empty choice means "the cheapest flexible rate".
 const choiceSchema = z.union([
   z.object({ ratePlanId: z.string().min(1).max(40), board: z.string().min(1).max(8) }).strict(),
   z.object({}).strict()
 ])
-
-const update = (path: string, value: unknown) =>
-  ({ version: '1.0', updateDataModel: { surfaceId: PAGE_SURFACE_ID, path, ...(value === undefined ? {} : { value }) } })
-
-/** Runs a tool call, turning its input errors (and rates the hotel does not sell) into the caller's error. */
-function tool<T>(run: () => T): T {
-  try {
-    return run()
-  } catch (err) {
-    if (err instanceof ToolError || err instanceof RateNotSoldError) throw new ActionError(err.message)
-    throw err
-  }
-}
 
 const search = defineAction({
   name: 'searchAvailability',
@@ -65,7 +45,7 @@ const search = defineAction({
 const selectRoom = defineAction({
   name: 'selectRoom',
   description: 'Chooses a room (and optionally a rate) for the stay. Shows its price in the booking summary and returns it. Only rooms the search offers for the stay can be chosen.',
-  input: z.object({ roomId: z.string().min(1).max(80), booking: bookingSchema, choice: choiceSchema.optional() }),
+  input: z.object({ roomId: roomIdSchema, booking: bookingSchema, choice: choiceSchema.optional() }),
   readOnly: false,
   run: ({ roomId, booking, choice }, { basis: { intent } }) => {
     const available = tool(() => searchAvailability({ hotelId: intent.hotelId, ...booking })).some(r => r.roomId === roomId)
@@ -76,4 +56,4 @@ const selectRoom = defineAction({
 })
 
 // The registry erases each action's input type: it validates the input itself.
-export const BOOKING_ACTIONS = createRegistry([search, selectRoom] as never[])
+export const BOOKING_ACTIONS = createRegistry([search, selectRoom, ...HOTEL_INFO_ACTIONS] as never[])

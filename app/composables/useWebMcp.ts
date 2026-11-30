@@ -1,3 +1,4 @@
+import type { QuoteView } from '#shared/hotel/page-data'
 import type { PageSession } from '~/a2ui/page/page-session'
 import { modelContextOf, registerTools, type ToolSpec } from '~/webmcp/adapter'
 
@@ -11,6 +12,23 @@ const PAGE_CONTEXT: ToolSpec = {
 
 const PAGE_PATHS = ['meta', 'hotel', 'booking', 'rooms', 'offers', 'quote'] as const
 
+/** Same input as select_room: the page prices the choice first, then the visitor confirms it. */
+const startBookingSpec = (selectRoom: ToolSpec): ToolSpec => ({
+  name: 'startBooking',
+  description: 'Starts the booking of a room and rate for a stay: prices it, shows it to the visitor and opens checkout once the visitor confirms on the page. Fails if the visitor declines. Payment is never done by this tool.',
+  inputSchema: selectRoom.inputSchema,
+  annotations: { readOnlyHint: false, consequentialHint: true, untrustedContentHint: false }
+})
+
+export interface WebMcpOptions {
+  /**
+   * Asks the visitor to confirm the priced choice and, if they do, starts
+   * the booking; resolves with whether it started. Without it, agents
+   * cannot start a booking.
+   */
+  startBooking?: (quote: QuoteView) => Promise<boolean>
+}
+
 /** How long the indicator stays after the last tool call. */
 const LINGER_MS = 3_000
 
@@ -20,7 +38,7 @@ const LINGER_MS = 3_000
  * session like a click, so the visitor sees the page change. `agentActive`
  * is true while an agent is using the page.
  */
-export function useWebMcp(session: PageSession) {
+export function useWebMcp(session: PageSession, { startBooking }: WebMcpOptions = {}) {
   const agentActive = ref(false)
   const ctl = new AbortController()
   let linger: ReturnType<typeof setTimeout> | undefined
@@ -37,14 +55,28 @@ export function useWebMcp(session: PageSession) {
     return Object.fromEntries(PAGE_PATHS.map(p => [p, model.get(`/${p}`)]))
   }
 
+  const book = async (input: Record<string, unknown>) => {
+    const { quote } = await session.call('selectRoom', input) as { quote: QuoteView }
+    if (!await startBooking!(quote)) throw new Error('the visitor declined the booking')
+    return { started: true, quote }
+  }
+
+  const run = (name: string, input: Record<string, unknown>) => {
+    if (name === PAGE_CONTEXT.name) return pageContext()
+    if (name === 'startBooking') return book(input)
+    return session.call(name, input)
+  }
+
   onMounted(async () => {
     const mc = modelContextOf()
     if (!mc) return
     try {
       const specs = await $fetch<ToolSpec[]>('/api/a2ui/tools')
       if (ctl.signal.aborted) return
-      await registerTools(mc, [PAGE_CONTEXT, ...specs], {
-        run: (name, input) => name === PAGE_CONTEXT.name ? pageContext() : session.call(name, input),
+      const selectRoom = specs.find(s => s.name === 'selectRoom')
+      const page = startBooking && selectRoom ? [PAGE_CONTEXT, startBookingSpec(selectRoom)] : [PAGE_CONTEXT]
+      await registerTools(mc, [...page, ...specs], {
+        run,
         signal: ctl.signal,
         onActivity
       })

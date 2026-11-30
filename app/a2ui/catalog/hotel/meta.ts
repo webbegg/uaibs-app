@@ -19,7 +19,7 @@ const MESSAGES = {
     nonRefundableTerms: 'The full amount is charged if you cancel.', noDatesRates: 'Choose your dates to see rates.',
     yourStay: 'Your stay', fromTime: 'from {time}', untilTime: 'until {time}', chooseRate: 'Choose a room and rate to continue', stepDates: 'Dates', stepRoom: 'Room',
     board_RO: 'Room only', board_BB: 'Bed and breakfast', board_HB: 'Half board', board_AI: 'All inclusive',
-    agentActive: 'Your assistant is using this page'
+    agentActive: 'Your assistant is using this page', agentConfirmTitle: 'Your assistant wants to book this for you', cancel: 'Cancel'
   },
   es: {
     checkIn: 'Entrada', checkOut: 'Salida', adults: 'Adultos', children: 'Niños', childAge: 'Edad del niño {n}', search: 'Buscar',
@@ -36,7 +36,7 @@ const MESSAGES = {
     nonRefundableTerms: 'Si cancelas, se cobra el importe total.', noDatesRates: 'Elige tus fechas para ver las tarifas.',
     yourStay: 'Tu estancia', fromTime: 'desde las {time}', untilTime: 'hasta las {time}', chooseRate: 'Elige habitación y tarifa para continuar', stepDates: 'Fechas', stepRoom: 'Habitación',
     board_RO: 'Solo alojamiento', board_BB: 'Alojamiento y desayuno', board_HB: 'Media pensión', board_AI: 'Todo incluido',
-    agentActive: 'Tu asistente está usando esta página'
+    agentActive: 'Tu asistente está usando esta página', agentConfirmTitle: 'Tu asistente quiere reservar esto por ti', cancel: 'Cancelar'
   },
   de: {
     checkIn: 'Anreise', checkOut: 'Abreise', adults: 'Erwachsene', children: 'Kinder', childAge: 'Alter Kind {n}', search: 'Suchen',
@@ -53,7 +53,7 @@ const MESSAGES = {
     nonRefundableTerms: 'Bei Stornierung wird der volle Betrag berechnet.', noDatesRates: 'Wählen Sie Ihre Daten, um die Tarife zu sehen.',
     yourStay: 'Ihr Aufenthalt', fromTime: 'ab {time} Uhr', untilTime: 'bis {time} Uhr', chooseRate: 'Wählen Sie Zimmer und Tarif, um fortzufahren', stepDates: 'Daten', stepRoom: 'Zimmer',
     board_RO: 'Nur Übernachtung', board_BB: 'Übernachtung mit Frühstück', board_HB: 'Halbpension', board_AI: 'All inclusive',
-    agentActive: 'Ihr Assistent nutzt diese Seite'
+    agentActive: 'Ihr Assistent nutzt diese Seite', agentConfirmTitle: 'Ihr Assistent möchte das für Sie buchen', cancel: 'Abbrechen'
   },
   fr: {
     checkIn: 'Arrivée', checkOut: 'Départ', adults: 'Adultes', children: 'Enfants', childAge: 'Âge de l’enfant {n}', search: 'Rechercher',
@@ -70,7 +70,7 @@ const MESSAGES = {
     nonRefundableTerms: 'Le montant total est facturé en cas d’annulation.', noDatesRates: 'Choisissez vos dates pour voir les tarifs.',
     yourStay: 'Votre séjour', fromTime: 'à partir de {time}', untilTime: 'jusqu’à {time}', chooseRate: 'Choisissez une chambre et un tarif pour continuer', stepDates: 'Dates', stepRoom: 'Chambre',
     board_RO: 'Chambre seule', board_BB: 'Chambre et petit-déjeuner', board_HB: 'Demi-pension', board_AI: 'Tout compris',
-    agentActive: 'Votre assistant utilise cette page'
+    agentActive: 'Votre assistant utilise cette page', agentConfirmTitle: 'Votre assistant veut réserver ceci pour vous', cancel: 'Annuler'
   }
 } as const
 
