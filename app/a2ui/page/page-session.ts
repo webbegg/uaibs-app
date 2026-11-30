@@ -47,8 +47,9 @@ function serverMessage(err: unknown): string | undefined {
 /**
  * One booking page in the browser: its A2UI processor, the swap from the
  * standard page to the composed one, and the round trip of actions. Answers
- * are applied only to the page that sent them, and only if no later action
- * outdated them (two quick "Book" clicks, or a search after a click).
+ * are applied in click order, only to the page that sent them, and only if
+ * no later action outdated them (two quick "Book" clicks, or a search after
+ * a click).
  */
 export function createPageSession(options: PageSessionOptions): PageSession {
   const surface = shallowRef<SurfaceModel>()
@@ -56,8 +57,10 @@ export function createPageSession(options: PageSessionOptions): PageSession {
   let interacted = false
   let seq = 0
   const lastSeq = new Map<string, number>()
+  // Answers are applied one after another, in the order of the clicks.
+  let applying: Promise<void> = Promise.resolve()
 
-  async function handle(owner: MessageProcessor, action: ActionPayload) {
+  function handle(owner: MessageProcessor, action: ActionPayload): void | Promise<void> {
     interacted = true
     if (CLIENT_EVENTS.has(action.name)) return options.onClientAction(action)
     const mine = ++seq
@@ -65,17 +68,17 @@ export function createPageSession(options: PageSessionOptions): PageSession {
     const current = () => processor === owner
       && (lastSeq.get(action.name) ?? 0) <= mine
       && (lastSeq.get(RESETS_ALL) ?? 0) <= mine
-    let answer: ActionResponse
-    try {
-      answer = await options.post({ version: '1.0', action })
-    } catch (err) {
-      if (current()) options.onError(action, serverMessage(err))
-      return
-    }
-    if (!current()) return
-    if (!answer.handled) return options.onClientAction(action)
-    owner.processMessages(answer.messages as never)
-    options.onApplied?.(action)
+    const answer = options.post({ version: '1.0', action })
+      .then(value => ({ ok: true as const, value }), (err: unknown) => ({ ok: false as const, err }))
+    applying = applying.then(async () => {
+      const result = await answer
+      if (!current()) return
+      if (!result.ok) return options.onError(action, serverMessage(result.err))
+      if (!result.value.handled) return options.onClientAction(action)
+      owner.processMessages(result.value.messages as never)
+      options.onApplied?.(action)
+    }).catch((err: unknown) => console.error(`[page] answer to ${action.name} could not be applied`, err))
+    return applying
   }
 
   function show(messages: unknown[]) {

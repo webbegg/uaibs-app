@@ -49,7 +49,8 @@ describe('hotel components', () => {
 
     const standard = await render('family-de', d => void (d.personalization.ai = false))
     expect(notice(standard.w).text()).not.toContain('KI')
-    expect(notice(standard.w).text()).toContain('Passend zu Ihrer Suche')
+    // Neutral: the reason may be a search, viewed rooms, past stays or a campaign.
+    expect(notice(standard.w).text()).toContain('Für Ihren Besuch ausgewählt')
     expect(notice(standard.w).text()).not.toContain('Standardseite anzeigen')
     standard.w.unmount()
 

@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { A2uiSurface } from '~/a2ui'
 import type { ActionPayload } from '@a2ui/web_core'
 import { createPageSession, type ActionResponse, type PageSessionOptions } from '~/a2ui/page/page-session'
 import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
@@ -6,7 +10,7 @@ import { buildPageData } from '../../server/a2ui/page-data'
 
 const composed = () => PERSONA_SURFACES['family-de']().messages
 const standard = () => {
-  const data = buildPageData({ hotelId: 'uai-mallorca-family', locale: 'de-DE', signals: [] })
+  const data = buildPageData({ hotelId: 'uai-mallorca-family', locale: 'de-DE', signals: ['Ihre Suche: 2 Erwachsene'] })
   return standardPage(data, 'family').messages
 }
 const quoteUpdate = (roomName: string) => ({ version: '1.0', updateDataModel: { surfaceId: 'page', path: '/quote/roomName', value: roomName } })
@@ -138,6 +142,39 @@ describe('page session', () => {
     expect(session.surface.value!.dataModel.get('/quote/roomName')).not.toBe('Late')
     session.dispose()
     expect(session.surface.value).toBeUndefined()
+  })
+
+  it('renders the new page after a swap, notice included (standard → composed → standard)', async () => {
+    const { session } = setup()
+    session.show(standard())
+    const Page = defineComponent(() => () => session.surface.value ? h(A2uiSurface, { surface: session.surface.value }) : null)
+    const w = await mountSuspended(Page)
+    const notice = () => w.find('[data-a2ui-type="PersonalizationNotice"]').text()
+    expect(notice()).not.toContain('KI')
+    session.offer(composed())
+    await flushPromises()
+    expect(notice()).toContain('Diese Seite wurde mit KI zusammengestellt')
+    expect(notice()).toContain('Standardseite anzeigen')
+    session.show(standard())
+    await flushPromises()
+    expect(notice()).not.toContain('KI')
+    w.unmount()
+  })
+
+  it('applies answers in click order: a late search answer does not undo a later Book', async () => {
+    const answers = [deferred<ActionResponse>(), deferred<ActionResponse>()]
+    let call = 0
+    const { session } = setup({ post: () => answers[call++]!.promise })
+    session.show(standard())
+    const fire = (name: string) => void session.surface.value!.dispatchAction({ event: { name, context: {} } }, 'src')
+    fire('searchAvailability')
+    fire('selectRoom')
+    await flush()
+    answers[1]!.resolve({ handled: true, messages: [quoteUpdate('Clicked room')] })
+    await flush()
+    answers[0]!.resolve({ handled: true, messages: [quoteUpdate('Search default')] })
+    await flush()
+    expect(session.surface.value!.dataModel.get('/quote/roomName')).toBe('Clicked room')
   })
 
   it('refuses messages without a page surface, keeping the current page', () => {

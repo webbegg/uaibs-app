@@ -22,6 +22,11 @@ const closeStream = () => {
   stream = undefined
 }
 
+// Scrolling counts as using the page: a swap would move content under the reader.
+const markInteracted = () => session.markInteracted()
+onMounted(() => window.addEventListener('scroll', markInteracted, { once: true, passive: true }))
+onBeforeUnmount(() => window.removeEventListener('scroll', markInteracted))
+
 onMounted(() => {
   if (!data.value || sessionStorage.getItem(OPT_OUT_KEY)) return
   const query = persona.value.persona ? `?${new URLSearchParams({ persona: persona.value.persona })}` : ''

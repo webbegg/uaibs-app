@@ -4,6 +4,11 @@ import { A2uiSurface } from '~/a2ui'
 // Demo page: the hand-written hotel page for the persona picked in the
 // header. Search and Book go to the real action endpoint; page events
 // (scroll, continue, opt-out) are only shown as toasts.
+// Demo only, like its API: not found when the persona switcher is off.
+if (!useRuntimeConfig().public.personaSwitcher) {
+  throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
+}
+
 const toast = useToast()
 const { data, error } = await useFetch('/api/dev/page', { query: usePersonaQuery() })
 const session = usePageSession((action) => {
