@@ -3,7 +3,7 @@ import {
   HOTEL_CATALOG_ID,
   HOTEL_COMPONENT_APIS,
   hotelCatalogApi
-} from '../../shared/a2ui/hotel-catalog'
+} from './hotel'
 
 const api = (name: string) => HOTEL_COMPONENT_APIS.find(a => a.name === name)!
 const bind = (path: string) => ({ path })

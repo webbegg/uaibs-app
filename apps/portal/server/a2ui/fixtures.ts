@@ -6,7 +6,7 @@
 // layout choices and copy; every fact is a binding into `buildPageData`.
 import { getPersona, type PersonaId } from '../mocks/personas'
 import type { PageData } from '../../shared/hotel/page-data'
-import { HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
+import { HOTEL_CATALOG_ID } from '@uai/a2ui-catalog'
 import { inferIntent, reasonText, type Segment } from '../personalization/intent'
 import { findAssets } from '../tools'
 import { buildPageData, type PageDataInput } from './page-data'

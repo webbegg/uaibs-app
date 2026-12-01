@@ -20,6 +20,8 @@
     "@iconify-json/simple-icons": "^1.2.103",
     "@internationalized/date": "3.12.4",
     "@nuxt/ui": "^4.13.1",
+    "@uai/a2ui-catalog": "workspace:*",
+    "@uai/actions": "workspace:*",
     "ai": "7.0.184",
     "nuxt": "^4.7.0",
     "tailwindcss": "^4.3.5",

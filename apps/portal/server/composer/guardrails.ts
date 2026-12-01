@@ -18,7 +18,7 @@
 //   policy: a phrase list can never cover every wording. The model policy
 //   check (policy.ts) reads all the copy afterwards.
 import type { PageData } from '../../shared/hotel/page-data'
-import { HOTEL_CATALOG_ID } from '../../shared/a2ui/hotel-catalog'
+import { HOTEL_CATALOG_ID } from '@uai/a2ui-catalog'
 import { PAGE_SURFACE_ID } from '../a2ui/fixtures'
 
 export type ViolationCode

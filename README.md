@@ -59,7 +59,16 @@ counts against its limits). `BENCH_DRIVER=api|claude-code` picks one.
 
 ## Layout
 
-Paths are inside `apps/portal/`.
+Workspace packages:
+
+| Path | What |
+|---|---|
+| `apps/portal/` | The site (Nuxt): pages, renderer, server routes |
+| `packages/actions/` | The action registry shared by clicks and agents (`@uai/actions`) |
+| `packages/a2ui-catalog/` | The hotel catalog contract: component names and prop schemas (`@uai/a2ui-catalog`) |
+| `tooling/` | Lint and TypeScript settings for the plain TypeScript packages |
+
+Inside `apps/portal/`:
 
 | Path | What |
 |---|---|
@@ -67,7 +76,7 @@ Paths are inside `apps/portal/`.
 | `app/a2ui/page/page-session.ts` | One page in the browser: swap, action round trips, agent undo |
 | `app/webmcp/`, `app/composables/useWebMcp.ts` | WebMCP tools for the visitor's agent |
 | `server/composer/` | Model pipeline: compose, guardrails, policy, cache, rate limit |
-| `server/actions/` | The action registry shared by clicks and agents |
+| `server/actions/` | The booking actions, on the shared registry |
 | `server/tools/` | Deterministic booking tools over the mock hotel network |
 | `server/personalization/` | Intent, consent and audience signals |
 | `shared/` | Zod schemas and page data shared by app and server |

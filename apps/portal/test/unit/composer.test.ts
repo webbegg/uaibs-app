@@ -7,7 +7,7 @@ import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
 import { inferIntent } from '../../server/personalization/intent'
 import { buildPageData } from '../../server/a2ui/page-data'
-import { hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
+import { hotelCatalogApi } from '@uai/a2ui-catalog'
 
 type Message = { createSurface: { dataModel?: unknown, components: Array<Record<string, unknown>> } }
 

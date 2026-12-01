@@ -1,0 +1,26 @@
+{
+  "name": "@uai/a2ui-catalog",
+  "private": true,
+  "description": "The A2UI catalog contract (component names and prop schemas, no rendering), shared by the composer and every renderer.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./zod": "./src/zod.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@a2ui/web_core": "0.16.1",
+    "zod3": "npm:zod@3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { z as z4 } from 'zod'
 import { Catalog, DynamicStringSchema, spec, type ComponentApi } from '@a2ui/web_core/v1_0'
 import { MessageProcessor } from '@a2ui/web_core'
-import { z as z3 } from '../../shared/a2ui/zod'
+import { z as z3 } from '@uai/a2ui-catalog/zod'
 
 // web_core reads Zod 3 internals (`_def.typeName`), so A2UI catalog schemas
 // are built with Zod 3. The rest of the app uses Zod 4. The two must coexist

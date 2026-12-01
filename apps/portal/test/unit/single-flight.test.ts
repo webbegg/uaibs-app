@@ -5,7 +5,7 @@ import { composePage as compose, type ComposeOptions } from '../../server/compos
 import { createSingleFlight } from '../../server/composer/single-flight'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
-import { hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
+import { hotelCatalogApi } from '@uai/a2ui-catalog'
 
 type Message = { createSurface: { dataModel?: Record<string, unknown> } }
 

@@ -1,0 +1,13 @@
+{
+  "name": "@uai/tooling",
+  "private": true,
+  "description": "Shared lint and TypeScript settings for the workspace's plain TypeScript packages (the Nuxt apps get theirs from Nuxt).",
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint.mjs",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "dependencies": {
+    "@nuxt/eslint-config": "1.17.0"
+  }
+}

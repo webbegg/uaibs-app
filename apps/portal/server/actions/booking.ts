@@ -56,4 +56,4 @@ const selectRoom = defineAction({
 })
 
 // The registry erases each action's input type: it validates the input itself.
-export const BOOKING_ACTIONS = createRegistry([search, selectRoom, ...HOTEL_INFO_ACTIONS] as never[])
+export const BOOKING_ACTIONS = createRegistry([search, selectRoom, ...HOTEL_INFO_ACTIONS])

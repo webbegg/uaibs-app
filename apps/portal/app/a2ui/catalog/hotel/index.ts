@@ -17,7 +17,7 @@ import {
   RoomCardApi,
   RoomListApi,
   TrustBarApi
-} from '#shared/a2ui/hotel-catalog'
+} from '@uai/a2ui-catalog'
 import { createVueComponent } from '../types'
 import { nuxtUiBasicCatalog } from '../basic'
 import BookingLayout from './BookingLayout.vue'

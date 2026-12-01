@@ -6,7 +6,7 @@ import { createPageCache } from '../../server/composer/page-cache'
 import { clientAddress, createRateLimiter } from '../../server/composer/rate-limit'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
 import { getPersona, type PersonaId } from '../../server/mocks/personas'
-import { hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
+import { hotelCatalogApi } from '@uai/a2ui-catalog'
 
 type Message = { createSurface: { dataModel?: Record<string, unknown>, components: Array<Record<string, unknown>> } }
 

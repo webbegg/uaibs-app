@@ -198,6 +198,12 @@ importers:
       '@nuxt/ui':
         specifier: ^4.13.1
         version: 4.13.1(be830a8bb1dfd9c6898c4c6a046cdcc9)
+      '@uai/a2ui-catalog':
+        specifier: workspace:*
+        version: link:../../packages/a2ui-catalog
+      '@uai/actions':
+        specifier: workspace:*
+        version: link:../../packages/actions
       ai:
         specifier: 7.0.184
         version: 7.0.184(zod@4.6.7)
@@ -256,6 +262,59 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+
+  packages/a2ui-catalog:
+    dependencies:
+      '@a2ui/web_core':
+        specifier: 0.16.1
+        version: 0.16.1
+      zod3:
+        specifier: npm:zod@3.25.76
+        version: zod@3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  packages/actions:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  tooling:
+    dependencies:
+      '@nuxt/eslint-config':
+        specifier: 1.17.0
+        version: 1.17.0(@typescript-eslint/utils@8.66.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
 
 packages:
 

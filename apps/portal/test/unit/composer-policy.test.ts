@@ -6,7 +6,7 @@ import { copyItems } from '../../server/composer/guardrails'
 import { modelPolicyCheck } from '../../server/composer/policy'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
 import { getPersona } from '../../server/mocks/personas'
-import { hotelCatalogApi } from '../../shared/a2ui/hotel-catalog'
+import { hotelCatalogApi } from '@uai/a2ui-catalog'
 
 type Message = { createSurface: { dataModel?: unknown, components: Array<Record<string, unknown>> } }
 

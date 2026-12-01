@@ -4,7 +4,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { MessageProcessor } from '@a2ui/web_core'
 import { A2uiSurface, type A2uiFallbacks } from '~/a2ui'
 import { hotelCatalog } from '~/a2ui/catalog/hotel'
-import { HOTEL_CATALOG_ID } from '#shared/a2ui/hotel-catalog'
+import { HOTEL_CATALOG_ID } from '@uai/a2ui-catalog'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
 
 describe('hotel catalog rendering (hand-written persona surfaces)', () => {

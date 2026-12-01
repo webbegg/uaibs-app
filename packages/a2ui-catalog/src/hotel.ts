@@ -1,6 +1,7 @@
 // Hotel catalog API (research §4): component names and prop schemas only, no
-// rendering. Shared by the Vue renderer (app/a2ui/catalog/hotel) and the
-// server composer, which sends `hotelCatalogApi.toJson()` to the model.
+// rendering. Shared by every renderer (the portal's Vue one in
+// apps/portal/app/a2ui/catalog/hotel) and the server composer, which sends
+// `hotelCatalogApi.toJson()` to the model.
 //
 // Truth boundary, enforced by the schemas:
 // - facts (prices, rooms, offers, images, reviews, weather, terms) are only
