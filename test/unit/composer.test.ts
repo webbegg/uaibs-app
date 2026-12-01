@@ -241,11 +241,26 @@ describe('standardPage', () => {
     expect(components).not.toContain('ReviewHighlights')
     expect(components).toContain('RoomList')
   })
+
+  // Without it, a visitor with no dates can choose a room but never reach checkout.
+  it('keeps the reservation summary before any dates are chosen', () => {
+    const data = buildPageData({ hotelId: 'uai-sevilla-centro', locale: 'en-GB', signals: [] })
+    expect(data.quote).toBeUndefined()
+    const components = (standardPage(data, 'neutral').messages as Message[])[0]!.createSurface.components
+    expect(components.find(c => c.component === 'BookingLayout')).toMatchObject({ aside: ['quote', 'trust'] })
+    expect(components.find(c => c.id === 'quote')).toMatchObject({ component: 'RateSummary', quote: { '@path': '/quote' } })
+  })
 })
 
 describe('systemPrompt', () => {
   it('asks for no personalisation notice and no opt-out, for now', () => {
     expect(systemPrompt()).not.toMatch(/PersonalizationNotice|optOutPersonalization/)
+  })
+
+  // The catalog's own descriptions are part of the prompt: none may say otherwise.
+  it('asks for the reservation summary on every page', () => {
+    expect(systemPrompt()).toMatch(/quote = RateSummary\([^\n]*always/)
+    expect(systemPrompt()).not.toMatch(/RateSummary[^\n]*(when a quote exists|only when)/)
   })
 })
 
@@ -259,6 +274,15 @@ describe('buildBrief', () => {
     for (const room of data.rooms) expect(brief).not.toContain(String(room.fromTotal!.amountCents))
     expect(brief).toContain('mallorca_hero_pool')
     expect(brief).toContain('de-DE')
+  })
+
+  it('does not tell the model to leave out the reservation summary before dates', () => {
+    const i = input('cold-start')
+    const { intent, data } = pageBasis(i)
+    expect(data.quote).toBeUndefined()
+    const brief = buildBrief(i, intent, data)
+    expect(brief).not.toMatch(/leave out RateSummary/)
+    expect(brief).toContain('- quote: none yet (no room chosen); RateSummary shows how to choose one')
   })
 
   it('leaves out network history without consent', () => {

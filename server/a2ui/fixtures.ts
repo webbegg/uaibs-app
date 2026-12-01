@@ -142,10 +142,11 @@ export function standardPage(data: PageData, segment: Segment): { messages: unkn
   const copy = STANDARD_COPY[prefix === 'es' || prefix === 'de' || prefix === 'fr' ? prefix : 'en']
   const asset = findAssets({ hotelId: data.hotel.id, tags: ['hero'] })[0]?.id ?? Object.keys(data.assets)[0]
   if (!asset) throw new Error(`hotel "${data.hotel.id}" has no hero image`)
-  // Sections without data are left out, as the brief asks of the model.
+  // Sections without data are left out, as the brief asks of the model. The
+  // reservation summary stays: a room chosen later puts its quote and Continue there.
   const has: Record<PageCopy['sections'][number], boolean> = {
     booking: true,
-    quote: Boolean(data.quote),
+    quote: true,
     rooms: data.rooms.length > 0,
     offers: data.offers.length > 0,
     experiences: data.experiences.length > 0,
@@ -164,7 +165,7 @@ export function standardPage(data: PageData, segment: Segment): { messages: unkn
 export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], data: PageData }> = {
   'family-de': () => page(fromPersona('family-de'), {
     hero: { headline: 'Ein Sommer, an den sich die Kinder erinnern', subhead: 'Kinderclub, Familiensuiten und der Pool nur ein paar Schritte vom Strand.', asset: 'mallorca_hero_pool', mood: 'sunny', cta: 'Familiensuiten ansehen' },
-    sections: ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
+    sections: ['booking', 'quote', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
     titles: { rooms: 'Zimmer für Ihre Familie', offers: 'Angebote für Ihren Aufenthalt', experiences: 'Für Groß und Klein', reviews: 'Das sagen Familien' },
     roomPitch: 'Platz für alle, damit auch die Eltern zur Ruhe kommen.',
     offerPitch: 'Weniger planen, mehr Urlaub mit der ganzen Familie.'
@@ -179,7 +180,7 @@ export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], da
   }),
   'couple-fr': () => page(fromPersona('couple-fr'), {
     hero: { headline: 'Un week-end à deux face à la mer', subhead: 'Hôtel réservé aux adultes, spa et cuisine de la Costa Brava.', asset: 'costabrava_terrace', mood: 'cosy', cta: 'Voir les suites' },
-    sections: ['offers', 'rooms', 'experiences', 'local', 'reviews', 'booking', 'trust'],
+    sections: ['offers', 'rooms', 'experiences', 'quote', 'local', 'reviews', 'booking', 'trust'],
     titles: { offers: 'Escapades à deux', rooms: 'Chambres avec vue', experiences: 'À vivre sur place', reviews: 'Ils ont aimé' },
     offerPitch: 'Le temps de ralentir, ensemble.',
     roomPitch: 'Pensée pour deux, avec la mer en toile de fond.',
@@ -187,7 +188,7 @@ export const PERSONA_SURFACES: Record<PersonaId, () => { messages: unknown[], da
   }),
   'cold-start': () => page(fromPersona('cold-start'), {
     hero: { headline: 'Stay in the heart of Seville', subhead: 'A boutique hotel with an Andalusian patio, steps from the old town.', asset: 'sevilla_patio', mood: 'calm' },
-    sections: ['booking', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
+    sections: ['booking', 'quote', 'rooms', 'offers', 'experiences', 'reviews', 'trust'],
     titles: { rooms: 'Rooms', offers: 'Offers', experiences: 'Things to do', reviews: 'Guest reviews' }
   })
 }

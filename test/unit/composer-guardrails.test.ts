@@ -104,6 +104,38 @@ describe('checkPage', () => {
       trust.freeCancellation = { '@path': '/quote/freeCancellation' }
       expect(codes(checkPage(messages, data))).toEqual(['unknown-path'])
     })
+
+    // Choosing a room fills /quote later; the summary is where it then shows.
+    it('accepts the reservation summary before there is a quote', () => {
+      const { messages, data } = modelOutput('couple-fr')
+      expect(data.quote).toBeUndefined()
+      expect(messages[0]!.createSurface!.components.find(c => c.id === 'quote')).toMatchObject({ component: 'RateSummary' })
+      expect(checkPage(messages, data)).toEqual([])
+    })
+
+    it('still binds only the summary quote to an empty /quote, and nothing below it', () => {
+      const { messages, data, component } = modelOutput('couple-fr')
+      component('quote').quote = { '@path': '/quote/roomName' }
+      component('quote').hotel = { '@path': '/quote' }
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['binding-path', 'quote'], ['binding-path', 'quote']])
+    })
+
+    // Without it, a visitor can choose a room but never reach checkout.
+    it('needs the reservation summary on a page whose rooms can be booked', () => {
+      const { messages, data, component } = modelOutput('cold-start')
+      component('layout').aside = (component('layout').aside as string[]).filter(id => id !== 'quote')
+      const components = messages[0]!.createSurface!.components
+      components.splice(components.findIndex(c => c.id === 'quote'), 1)
+      expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['structure', undefined]])
+    })
+
+    it.each(['quote', 'action'])('needs the summary\'s %s to reach checkout', (prop) => {
+      const { messages, data, component } = modelOutput('cold-start')
+      const { [prop]: _dropped, ...rest } = component('quote')
+      const components = messages[0]!.createSurface!.components
+      components[components.findIndex(c => c.id === 'quote')] = rest as typeof components[number]
+      expect(checkPage(messages, data).map(v => v.code)).toContain('structure')
+    })
   })
 
   describe('actions', () => {

@@ -7,6 +7,9 @@ import { hotelCatalog } from '~/a2ui/catalog/hotel'
 import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
 import type { PageData } from '#shared/hotel/page-data'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { BOOKING_ACTIONS } from '../../server/actions/booking'
+import { pageBasis } from '../../server/composer/compose'
+import { getPersona } from '../../server/mocks/personas'
 import type { PersonaId } from '../../server/mocks/personas'
 
 type Messages = Array<{ createSurface: { dataModel: PageData, components: Array<Record<string, unknown>> } }>
@@ -29,7 +32,7 @@ async function render(persona: PersonaId, change?: (data: PageData) => void, opt
   const surface = processor.getSurface('page')!
   const w = await mountSuspended(A2uiSurface, { props: { surface }, ...mountOptions })
   await flushPromises()
-  return { w, actions, surface }
+  return { w, actions, surface, processor }
 }
 
 describe('hotel meta labels', () => {
@@ -220,6 +223,30 @@ describe('hotel components', () => {
     const summary = w.find('[data-a2ui-type="RateSummary"]')
     expect(summary.text()).toContain('Elige habitación y tarifa para continuar')
     expect(summary.find('button').exists()).toBe(false)
+    w.unmount()
+  })
+
+  // A visitor who arrives without dates chooses a room after the page is drawn:
+  // the summary must already be there to show the quote and Continue.
+  it.each([
+    ['cold-start', 'Choose a room and rate to continue', 'Continue'],
+    ['family-de', 'Wählen Sie Zimmer und Tarif, um fortzufahren', 'Weiter'],
+    ['couple-fr', 'Choisissez', 'Continuer']
+  ] as const)('%s: a page drawn before any dates shows the summary, then Continue once a room is chosen', async (persona, empty, cta) => {
+    const { w, surface, processor } = await render(persona, (data) => {
+      data.quote = undefined
+      data.booking = { ...data.booking, checkIn: '', checkOut: '' }
+    })
+    expect(w.find('[data-a2ui-type="RateSummary"]').text()).toContain(empty)
+    // What the server answers when the visitor clicks Book on a room card.
+    const booking = { checkIn: '2027-08-10', checkOut: '2027-08-14', adults: 2, children: [] }
+    const roomId = (surface.dataModel.get('/rooms') as PageData['rooms'])[0]!.id
+    const chosen = BOOKING_ACTIONS.run('selectRoom', { roomId, booking }, { basis: pageBasis(getPersona(persona).input), caller: 'a2ui' })
+    processor.processMessages(chosen.messages as never)
+    await flushPromises()
+    const summary = w.find('[data-a2ui-type="RateSummary"]')
+    expect(summary.text()).toContain((chosen.output as { quote: { roomName: string } }).quote.roomName)
+    expect(summary.find('button').text()).toContain(cta)
     w.unmount()
   })
 

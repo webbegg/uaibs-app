@@ -34,6 +34,9 @@ export interface Violation {
 
 type Component = Record<string, unknown> & { id: string, component: string }
 
+/** Paths the page's own actions fill after it is drawn (selectRoom writes the quote), so they may be empty at first. */
+const FILLED_LATER = new Set(['/quote'])
+
 // --- Components and their props --------------------------------------------
 
 /**
@@ -346,7 +349,7 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
             add('binding-path', `${where}.${prop} may not be bound to "${path}"`, c.id)
           } else if (path === '') {
             if (!templated.has(c.id) || referenced.has(c.id)) add('binding-path', `${where} binds its item but is not only a template card`, c.id)
-          } else if (resolve(data, path) === undefined) {
+          } else if (resolve(data, path) === undefined && !FILLED_LATER.has(path)) {
             add('unknown-path', `${where}.${prop}: nothing at "${path}" in the data model`, c.id)
           }
           break
@@ -371,6 +374,14 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
         add('binding-path', `${where}: the description must be the alt text of the same asset as the url`, c.id)
       }
     }
+  }
+  // Choosing a room puts its quote and Continue in the summary: without one
+  // (bound to the quote, with its action), a visitor can choose a room but
+  // never reach checkout. The binding and action are checked above.
+  const reached = components.filter(c => reachable.has(c.id))
+  const summary = (c: Component) => c.component === 'RateSummary' && c.quote !== undefined && c.action !== undefined
+  if (reached.some(c => c.component === 'RoomCard' && c.action !== undefined) && !reached.some(summary)) {
+    add('structure', 'a page whose rooms can be booked needs a RateSummary with its quote and action')
   }
   checkTabs(components, byId, add)
   return violations
