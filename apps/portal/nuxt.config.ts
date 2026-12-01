@@ -1,9 +1,16 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: [
-    '@nuxt/eslint',
-    '@nuxt/ui'
+  // First is the highest priority. The presentation lives in the layers
+  // (packages/nuxt/*); this app only composes them.
+  extends: [
+    '@uai/layer-dev',
+    '@uai/layer-storefront',
+    '@uai/layer-webmcp',
+    '@uai/layer-a2ui',
+    '@uai/layer-ui'
   ],
+
+  modules: ['@nuxt/eslint'],
 
   devtools: {
     enabled: true,
@@ -11,20 +18,6 @@ export default defineNuxtConfig({
     // sourcemaps per module, and its resolveId log only grows: a long dev
     // session ends up with GBs in it. Set to true for a session that needs it.
     viteInspect: false
-  },
-
-  css: ['~/assets/css/main.css'],
-
-  ui: {
-    // Light only: no colour-mode module, so no `dark` class is ever set.
-    colorMode: false,
-    eslint: {
-      rules: {
-        'no-unknown-classes': 'error',
-        'no-conflicting-classes': 'error',
-        'no-palette-colors': 'error'
-      }
-    }
   },
 
   runtimeConfig: {
@@ -39,23 +32,12 @@ export default defineNuxtConfig({
     }
   },
 
-  // `/` is server-rendered per request (the standard page for this visitor,
-  // then the composed page streams in); the booking flow runs client-only.
   routeRules: {
     // WebMCP: only this origin may register tools for the visitor's agent.
-    '/**': { headers: { 'Permissions-Policy': 'tools=(self)' } },
-    '/booking': { ssr: false },
-    '/booking/**': { ssr: false }
+    '/**': { headers: { 'Permissions-Policy': 'tools=(self)' } }
   },
 
   compatibilityDate: '2026-06-30',
-
-  vite: {
-    optimizeDeps: {
-      // Found at runtime otherwise, which forces a page reload in dev.
-      include: ['@a2ui/web_core/v1_0', 'zod3']
-    }
-  },
 
   eslint: {
     config: {

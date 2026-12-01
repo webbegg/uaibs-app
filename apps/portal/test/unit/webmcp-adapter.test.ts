@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { modelContextOf, registerTools, toolName, type ModelContext, type ToolSpec } from '../../app/webmcp/adapter'
+import { modelContextOf, registerTools, toolName, type ModelContext, type ToolSpec } from '#webmcp/adapter'
 
 const SPEC: ToolSpec = {
   name: 'searchAvailability',

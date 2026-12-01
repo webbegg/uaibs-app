@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { A2uiSurface } from '~/a2ui'
-import { createPageSession } from '~/a2ui/page/page-session'
+import { A2uiSurface } from '#a2ui'
+import { createPageSession } from '#storefront-ui/a2ui-page/page-session'
 import { PERSONA_SURFACES } from '@uai/storefront'
 
 // Browser agents without WebMCP, and screen readers, find a control by its

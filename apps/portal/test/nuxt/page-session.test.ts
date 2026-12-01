@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { A2uiSurface } from '~/a2ui'
+import { A2uiSurface } from '#a2ui'
 import type { ActionPayload } from '@a2ui/web_core'
-import { createPageSession, type ActionResponse, type PageSessionOptions } from '~/a2ui/page/page-session'
+import { createPageSession, type ActionResponse, type PageSessionOptions } from '#storefront-ui/a2ui-page/page-session'
 import { buildPageData, PERSONA_SURFACES, standardPage } from '@uai/storefront'
 
 const composed = () => PERSONA_SURFACES['family-de']().messages

@@ -68,7 +68,7 @@ export function parseRuns(value: string | undefined): number {
   return runs
 }
 
-/** The checkout page (app/pages/booking/index.vue), and nothing that merely starts with it. */
+/** The checkout page (layer-storefront, app/pages/booking/index.vue), and nothing that merely starts with it. */
 export const isCheckout = (pathname: string) => /^\/booking\/?$/.test(pathname)
 
 /** Long tool output, cut with a marker so the model knows it saw only part of it. */

@@ -1,0 +1,11 @@
+{
+  // Only for Vue's SFC compiler: it resolves the types used in `defineProps<...>()`
+  // from the nearest tsconfig, and the layer aliases live in nuxt.config.ts,
+  // which it does not read. Keep in step with the aliases of ../../layer-a2ui.
+  "compilerOptions": {
+    "paths": {
+      "#a2ui": ["../../layer-a2ui/app/a2ui/index.ts"],
+      "#a2ui/*": ["../../layer-a2ui/app/a2ui/*"]
+    }
+  }
+}

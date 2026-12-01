@@ -3,7 +3,7 @@ import { h } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { ComponentNode } from '@a2ui/web_core'
-import A2uiButton from '~/a2ui/catalog/basic/A2uiButton.vue'
+import A2uiButton from '#a2ui/catalog/basic/A2uiButton.vue'
 
 describe('A2uiButton', () => {
   afterEach(() => vi.restoreAllMocks())

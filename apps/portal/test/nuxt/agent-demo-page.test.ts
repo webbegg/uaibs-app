@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import AgentDemo from '~/pages/dev/agent-demo.vue'
+import AgentDemo from '#dev-ui/pages/dev/agent-demo.vue'
 import { BOOKING_ACTIONS, PERSONA_SURFACES } from '@uai/storefront'
 
 // The demo agent books on the real booking page: every step through its

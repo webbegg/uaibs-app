@@ -259,6 +259,21 @@ importers:
       '@uai/inventory':
         specifier: workspace:*
         version: link:../../packages/contexts/inventory
+      '@uai/layer-a2ui':
+        specifier: workspace:*
+        version: link:../../packages/nuxt/layer-a2ui
+      '@uai/layer-dev':
+        specifier: workspace:*
+        version: link:../../packages/nuxt/layer-dev
+      '@uai/layer-storefront':
+        specifier: workspace:*
+        version: link:../../packages/nuxt/layer-storefront
+      '@uai/layer-ui':
+        specifier: workspace:*
+        version: link:../../packages/nuxt/layer-ui
+      '@uai/layer-webmcp':
+        specifier: workspace:*
+        version: link:../../packages/nuxt/layer-webmcp
       '@uai/storefront':
         specifier: workspace:*
         version: link:../../packages/contexts/storefront
@@ -470,11 +485,150 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
+  packages/nuxt/layer-a2ui:
+    dependencies:
+      '@a2ui/web_core':
+        specifier: 0.16.1
+        version: 0.16.1
+      zod3:
+        specifier: npm:zod@3.25.76
+        version: zod@3.25.76
+    devDependencies:
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      nuxt:
+        specifier: ^4.7.0
+        version: 4.7.0(eabc072aeff837f5524cb53eb4c41dea)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/nuxt/layer-dev:
+    dependencies:
+      '@a2ui/web_core':
+        specifier: 0.16.1
+        version: 0.16.1
+      '@uai/api-client':
+        specifier: workspace:*
+        version: link:../../api-client
+      '@uai/guests':
+        specifier: workspace:*
+        version: link:../../contexts/guests
+      '@uai/storefront':
+        specifier: workspace:*
+        version: link:../../contexts/storefront
+    devDependencies:
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      nuxt:
+        specifier: ^4.7.0
+        version: 4.7.0(eabc072aeff837f5524cb53eb4c41dea)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/nuxt/layer-storefront:
+    dependencies:
+      '@a2ui/web_core':
+        specifier: 0.16.1
+        version: 0.16.1
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
+      '@uai/a2ui-catalog':
+        specifier: workspace:*
+        version: link:../../a2ui-catalog
+      '@uai/storefront':
+        specifier: workspace:*
+        version: link:../../contexts/storefront
+      zod3:
+        specifier: npm:zod@3.25.76
+        version: zod@3.25.76
+    devDependencies:
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      nuxt:
+        specifier: ^4.7.0
+        version: 4.7.0(eabc072aeff837f5524cb53eb4c41dea)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/nuxt/layer-ui:
+    dependencies:
+      '@iconify-json/lucide':
+        specifier: ^1.2.158
+        version: 1.2.158
+      '@iconify-json/simple-icons':
+        specifier: ^1.2.103
+        version: 1.2.103
+      '@nuxt/ui':
+        specifier: ^4.13.1
+        version: 4.13.1(be830a8bb1dfd9c6898c4c6a046cdcc9)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+    devDependencies:
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      nuxt:
+        specifier: ^4.7.0
+        version: 4.7.0(eabc072aeff837f5524cb53eb4c41dea)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/nuxt/layer-webmcp:
+    devDependencies:
+      '@uai/tooling':
+        specifier: workspace:*
+        version: link:../../../tooling
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      nuxt:
+        specifier: ^4.7.0
+        version: 4.7.0(eabc072aeff837f5524cb53eb4c41dea)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   tooling:
     dependencies:
       '@nuxt/eslint-config':
         specifier: 1.17.0
         version: 1.17.0(@typescript-eslint/utils@8.66.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      '@nuxt/ui':
+        specifier: ^4.13.1
+        version: 4.13.1(be830a8bb1dfd9c6898c4c6a046cdcc9)
 
 packages:
 

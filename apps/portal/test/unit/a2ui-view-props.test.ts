@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ResolvedBinding, WritableBinding, isComponentNode } from '@a2ui/web_core'
-import { toViewProps } from '../../app/a2ui/binding/view-props'
+import { toViewProps } from '#a2ui/binding/view-props'
 
 describe('toViewProps', () => {
   it('unwraps read-only bindings to their value and adds a no-op setter', () => {

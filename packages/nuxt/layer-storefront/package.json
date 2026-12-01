@@ -1,0 +1,24 @@
+{
+  "name": "@uai/layer-storefront",
+  "private": true,
+  "description": "Nuxt layer: the guest-facing property page and booking handoff: the hotel catalog's Vue components, the page session, the booking tools for the visitor's agent.",
+  "type": "module",
+  "main": "./nuxt.config.ts",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@a2ui/web_core": "0.16.1",
+    "@internationalized/date": "3.12.4",
+    "@uai/a2ui-catalog": "workspace:*",
+    "@uai/storefront": "workspace:*",
+    "zod3": "npm:zod@3.25.76"
+  },
+  "devDependencies": {
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "nuxt": "^4.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  }
+}

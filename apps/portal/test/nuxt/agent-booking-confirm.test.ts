@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import AgentBookingConfirm from '~/components/AgentBookingConfirm.vue'
+import AgentBookingConfirm from '#storefront-ui/components/AgentBookingConfirm.vue'
 import type { QuoteView } from '@uai/storefront/page-data'
 
 const QUOTE: QuoteView = {

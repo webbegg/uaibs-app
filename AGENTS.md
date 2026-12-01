@@ -5,7 +5,9 @@ Read `README.md` first for what the product is and where things live.
 This is a pnpm workspace. The portal (`apps/portal/`, Nuxt) renders pages and
 holds no business rules: it forwards `/api` to the api (`apps/api/`, Nitro).
 Business code lives in plain TypeScript packages under `packages/`; the api
-and the portal only wire it up.
+and the portal only wire it up. Presentation lives in Nuxt layers under
+`packages/nuxt/`; a layer imports other layers through their aliases
+(`#a2ui`, `#webmcp`, ...), never through `~/`, which points at the app.
 
 ## Rules a change must keep
 
@@ -14,7 +16,7 @@ and the portal only wire it up.
   tool results.
 - **The model composes, never invents.** New page blocks go into the catalog
   contract (`packages/a2ui-catalog/`), its renderer
-  (`apps/portal/app/a2ui/catalog/`) and the guardrails
+  (`packages/nuxt/layer-storefront/app/a2ui-hotel/`) and the guardrails
   (`packages/contexts/storefront/src/composer/guardrails.ts`). Model output
   that fails a check falls back to the standard page; keep that path working.
 - **One action registry.** A new page action is defined once in

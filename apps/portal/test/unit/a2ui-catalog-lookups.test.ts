@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FALLBACK_ICON, iconFor, MAX_SVG_PATH, svgPathOf } from '../../app/a2ui/catalog/basic/icons'
-import { alignClass, justifyClass } from '../../app/a2ui/catalog/basic/layout'
+import { FALLBACK_ICON, iconFor, MAX_SVG_PATH, svgPathOf } from '#a2ui/catalog/basic/icons'
+import { alignClass, justifyClass } from '#a2ui/catalog/basic/layout'
 
 // Names come from agent output: inherited Object members must not resolve.
 const INHERITED = ['constructor', 'toString', '__proto__', 'hasOwnProperty']

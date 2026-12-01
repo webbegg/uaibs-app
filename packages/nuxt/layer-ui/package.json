@@ -1,0 +1,22 @@
+{
+  "name": "@uai/layer-ui",
+  "private": true,
+  "description": "Nuxt layer: Nuxt UI, the theme (tokens, utilities), the logo. Shared by every web app.",
+  "type": "module",
+  "main": "./nuxt.config.ts",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.158",
+    "@iconify-json/simple-icons": "^1.2.103",
+    "@nuxt/ui": "^4.13.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "nuxt": "^4.7.0",
+    "typescript": "^6.0.3"
+  }
+}

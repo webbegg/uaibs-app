@@ -3,7 +3,7 @@ import { defineComponent, h, nextTick, type PropType } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { Catalog, MessageProcessor, NodeResolver, type ActionPayload, type ComponentNode } from '@a2ui/web_core'
 import { BASIC_FUNCTIONS, ButtonApi, ColumnApi, ListApi, TextApi, TextFieldApi } from '@a2ui/web_core/catalogs/basic/v1'
-import { A2uiSurface, createVueComponent, type A2uiComponentProps, type BuildChild } from '~/a2ui'
+import { A2uiSurface, createVueComponent, type A2uiComponentProps, type BuildChild } from '#a2ui'
 
 // Minimal test implementations: plain elements, so the tests exercise the
 // adapter and not Nuxt UI.

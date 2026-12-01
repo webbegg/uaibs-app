@@ -3,9 +3,9 @@ import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { MessageProcessor, type ActionPayload } from '@a2ui/web_core'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
-import { A2uiSurface } from '~/a2ui'
-import { nuxtUiBasicCatalog } from '~/a2ui/catalog/basic'
-import eventDetail from '~/a2ui/examples/event-detail.json'
+import { A2uiSurface } from '#a2ui'
+import { nuxtUiBasicCatalog } from '#a2ui/catalog/basic'
+import eventDetail from '#dev-ui/a2ui/examples/event-detail.json'
 
 function loadEventDetail() {
   const actions: ActionPayload[] = []

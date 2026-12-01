@@ -1,0 +1,17 @@
+{
+  "name": "@uai/layer-webmcp",
+  "private": true,
+  "description": "Nuxt layer: the WebMCP adapter (register tools with the browser's model context, unregister by signal). Knows no hotel.",
+  "type": "module",
+  "main": "./nuxt.config.ts",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "nuxt": "^4.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  }
+}

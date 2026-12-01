@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createDemoAgent, createDemoModelContext } from '../../app/webmcp/demo-agent'
-import type { ModelContextTool } from '../../app/webmcp/adapter'
+import { createDemoAgent, createDemoModelContext } from '#dev-ui/webmcp/demo-agent'
+import type { ModelContextTool } from '#webmcp/adapter'
 
 const STAY = { checkIn: '2027-08-10', checkOut: '2027-08-14', adults: 2, children: [] }
 const ROOMS = [

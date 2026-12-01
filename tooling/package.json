@@ -8,6 +8,7 @@
     "./tsconfig.base.json": "./tsconfig.base.json"
   },
   "dependencies": {
-    "@nuxt/eslint-config": "1.17.0"
+    "@nuxt/eslint-config": "1.17.0",
+    "@nuxt/ui": "^4.13.1"
   }
 }

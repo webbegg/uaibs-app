@@ -10,8 +10,8 @@ import { flushPromises } from '@vue/test-utils'
 import { parse } from 'yaml'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { Catalog, MessageProcessor, createFunctionImplementation } from '@a2ui/web_core'
-import { A2uiSurface, type A2uiFallbacks } from '~/a2ui'
-import { nuxtUiBasicCatalog } from '~/a2ui/catalog/basic'
+import { A2uiSurface, type A2uiFallbacks } from '#a2ui'
+import { nuxtUiBasicCatalog } from '#a2ui/catalog/basic'
 import { z } from '@uai/a2ui-catalog/zod'
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json }

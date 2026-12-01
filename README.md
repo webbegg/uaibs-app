@@ -65,7 +65,7 @@ picks one.
 
 | Path | What |
 |---|---|
-| `apps/portal/` | The site (Nuxt): pages, the A2UI renderer, WebMCP tools; `/api` is forwarded to the api |
+| `apps/portal/` | The site (Nuxt): composes the layers below; `/api` is forwarded to the api |
 | `apps/api/` | The api (Nitro): routes, the composer's runtime wiring and model |
 | `packages/contexts/inventory/` | Hotels, rooms, rates, availability: the booking tools over the mock network (`@uai/inventory`) |
 | `packages/contexts/guests/` | Visitor profile, consent, personas, intent and audience signals (`@uai/guests`) |
@@ -73,14 +73,16 @@ picks one.
 | `packages/actions/` | The action registry shared by clicks and agents (`@uai/actions`) |
 | `packages/a2ui-catalog/` | The hotel catalog contract: component names and prop schemas (`@uai/a2ui-catalog`) |
 | `packages/api-client/` | What the api answers, as types, for its clients (`@uai/api-client`) |
-| `tooling/` | Lint and TypeScript settings for the plain TypeScript packages |
+| `tooling/` | Lint and TypeScript settings for the workspace packages |
 
-Inside `apps/portal/`:
+Nuxt layers (presentation only), composed by the portal:
 
 | Path | What |
 |---|---|
-| `app/a2ui/` | Vue renderer for A2UI: surface, nodes, `basic` and `hotel` catalogs |
-| `app/a2ui/page/page-session.ts` | One page in the browser: swap, action round trips, agent undo |
-| `app/webmcp/`, `app/composables/useWebMcp.ts` | WebMCP tools for the visitor's agent |
+| `packages/nuxt/layer-ui/` | Nuxt UI, the theme, the logo (`#layer-ui`) |
+| `packages/nuxt/layer-a2ui/` | Vue renderer for A2UI: surface, nodes, bindings, the `basic` catalog (`#a2ui`) |
+| `packages/nuxt/layer-webmcp/` | The WebMCP adapter (`#webmcp`) |
+| `packages/nuxt/layer-storefront/` | The property page and booking handoff: the `hotel` catalog's components, the page session (swap, action round trips, agent undo), the booking tools for the visitor's agent (`#storefront-ui`) |
+| `packages/nuxt/layer-dev/` | Demo only: audience panel, persona switcher, demo pages, the scripted agent (`#dev-ui`) |
 
 See `AGENTS.md` for the rules a change must keep.

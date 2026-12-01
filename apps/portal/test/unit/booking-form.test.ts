@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datesInvalid, emptyBooking, withAdults, withChildAge, withChildCount, withRange } from '../../app/a2ui/catalog/hotel/booking-form'
+import { datesInvalid, emptyBooking, withAdults, withChildAge, withChildCount, withRange } from '#storefront-ui/a2ui-hotel/booking-form'
 
 const stay = { checkIn: '2027-08-02', checkOut: '2027-08-09', adults: 2, children: [5, 9] }
 

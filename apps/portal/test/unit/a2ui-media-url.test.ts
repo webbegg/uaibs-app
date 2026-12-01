@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mediaUrl } from '../../app/a2ui/catalog/basic/media'
+import { mediaUrl } from '#a2ui/catalog/basic/media'
 
 // Image and Video URLs come from agent output or its data model.
 describe('media URLs from an agent', () => {
