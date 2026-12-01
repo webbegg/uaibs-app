@@ -1,9 +1,10 @@
 // The agent benchmark's harness (agent-benchmark.eval.ts): one run of one
 // path on a page served by @nuxt/test-utils/e2e. Needs `setup({ browser: true })`.
 import { createPage, url } from '@nuxt/test-utils/e2e'
-import { generateText, jsonSchema, stepCountIs, tool, type LanguageModel, type ToolSet } from 'ai'
+import { jsonSchema, tool, type ToolSet } from 'ai'
 import type { Page } from 'playwright-core'
 import { clip, isCheckout, type BenchPath, type BenchRun } from './bench-report'
+import type { AgentDriver } from './bench-drivers'
 
 const MAX_STEPS = 25
 /** A run that takes longer has hung (API, page or tool): it counts as a failure. */
@@ -109,27 +110,18 @@ function a11yTools(page: Page): ToolSet {
 }
 
 /** One agent run on a fresh page: the model gets the path's tools and the task. */
-export async function benchRun(path: BenchPath, model: LanguageModel): Promise<BenchRun> {
+export async function benchRun(path: BenchPath, driver: AgentDriver): Promise<BenchRun> {
   const page = await createPage()
   try {
     await page.addInitScript(init, path === 'webmcp')
     await page.goto(url('/'), { waitUntil: 'networkidle' })
     const tools = path === 'webmcp' ? await webmcpTools(page) : a11yTools(page)
     const started = performance.now()
-    const result = await generateText({
-      model,
-      prompt: TASK,
-      tools,
-      stopWhen: [stepCountIs(MAX_STEPS), () => done(page)],
-      maxRetries: 2,
-      abortSignal: AbortSignal.timeout(RUN_TIMEOUT_MS)
-    })
+    const usage = await driver.run({ prompt: TASK, tools, maxSteps: MAX_STEPS, isDone: () => done(page), signal: AbortSignal.timeout(RUN_TIMEOUT_MS) })
     return {
       path,
       success: done(page) || await checkoutOpened(page),
-      toolCalls: result.steps.reduce((n, s) => n + s.toolCalls.length, 0),
-      inputTokens: result.totalUsage.inputTokens ?? 0,
-      outputTokens: result.totalUsage.outputTokens ?? 0,
+      ...usage,
       ms: performance.now() - started
     }
   } finally {
