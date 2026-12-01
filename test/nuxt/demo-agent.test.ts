@@ -59,6 +59,15 @@ describe('demo agent', () => {
     expect(agent.steps.value[3]!.status).toBe('pending')
   })
 
+  it('stops before choosing a room when the search finds none available', async () => {
+    const { mc, calls } = tools({ search_availability: async () => ({ hotel: 'H', booking: STAY, rooms: [{ id: 'gone', name: 'Sold out' }] }) })
+    const agent = createDemoAgent(mc)
+    while (await agent.next());
+    expect(calls.map(([name]) => name)).toEqual(['get_page_context', 'search_availability'])
+    expect(agent.steps.value.map(s => s.status)).toEqual(['done', 'done', 'failed', 'pending'])
+    expect(agent.steps.value[2]!.detail).toBe('no room is available for this stay')
+  })
+
   it('fails a step whose tool the page has not registered', async () => {
     const mc = createDemoModelContext()
     const agent = createDemoAgent(mc)

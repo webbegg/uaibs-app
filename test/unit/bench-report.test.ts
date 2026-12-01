@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clip, formatReport, median, parseRuns, summarize, type BenchRun } from '../eval/bench-report'
+import { clip, formatReport, isCheckout, median, parseRuns, summarize, type BenchRun } from '../eval/bench-report'
 
 const run = (path: BenchRun['path'], success: boolean, toolCalls: number, inputTokens: number, outputTokens: number, ms: number): BenchRun => ({ path, success, toolCalls, inputTokens, outputTokens, ms })
 
@@ -34,6 +34,12 @@ describe('agent benchmark report', () => {
     expect(parseRuns(undefined)).toBe(3)
     expect(parseRuns('5')).toBe(5)
     for (const bad of ['0', '-1', '2.5', 'abc', '']) expect(() => parseRuns(bad), bad).toThrow('BENCH_RUNS')
+  })
+
+  it('counts only the checkout page as a booking', () => {
+    expect(isCheckout('/booking')).toBe(true)
+    expect(isCheckout('/booking/')).toBe(true)
+    for (const other of ['/', '/bookings', '/booking-help', '/dev/booking']) expect(isCheckout(other), other).toBe(false)
   })
 
   it('clips long tool output and says so, so the model knows it saw only part', () => {

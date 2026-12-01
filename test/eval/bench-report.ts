@@ -68,6 +68,9 @@ export function parseRuns(value: string | undefined): number {
   return runs
 }
 
+/** The checkout page (app/pages/booking/index.vue), and nothing that merely starts with it. */
+export const isCheckout = (pathname: string) => /^\/booking\/?$/.test(pathname)
+
 /** Long tool output, cut with a marker so the model knows it saw only part of it. */
 export function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n[truncated: ${text.length - max} more characters]`
