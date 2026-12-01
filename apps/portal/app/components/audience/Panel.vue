@@ -5,13 +5,13 @@
 // reads as part of the guest page: the `dark` class switches Nuxt UI's colour
 // variables for the panel only, and its popovers (selects, menus, tooltips)
 // are portalled into a dark layer next to it, not into the light body.
-import type { ServerRoutes } from 'nuxt/schema'
+import type { AudienceResponse } from '@uai/api-client'
 // Through Nuxt UI's own alias, so it is the same module (and Symbol) the
 // components inject; the package export path can resolve to another copy.
 import { portalTargetInjectionKey } from '#ui/composables/usePortal'
 import type { PersonalizationInput } from '@uai/guests/profile'
 
-export type AudienceData = ServerRoutes['/api/dev/audience']['get']
+export type AudienceData = AudienceResponse
 
 const open = useState('audience-panel-open', () => false)
 const portal = ref<HTMLElement>()

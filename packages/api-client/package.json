@@ -1,0 +1,22 @@
+{
+  "name": "@uai/api-client",
+  "private": true,
+  "description": "What the api answers, as types, for its clients (portal, extranet, mobile).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@uai/guests": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3"
+  }
+}

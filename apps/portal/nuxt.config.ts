@@ -28,19 +28,13 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // Server only, set at runtime (NUXT_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY),
-    // never at build time, so the key is not written into the build output.
-    // Without a key the composer serves the standard page.
-    anthropicApiKey: '',
-    composerModel: 'claude-haiku-5-5',
-    // Composed pages by brief (see @uai/storefront, composer/page-cache.ts).
-    composerCache: { ttlMs: 60 * 60_000 },
-    // Compositions (cache misses) per client IP and overall, per window. A
-    // composition is up to 4 model calls. Beyond it: the standard page.
-    composerRateLimit: { perClient: 10, global: 120, windowMs: 10 * 60_000, trustProxy: false },
+    // Where the api (apps/api) listens; /api/** is forwarded there
+    // (server/routes/api/[...path].ts). Set NUXT_API_URL at runtime.
+    apiUrl: 'http://localhost:3001',
     public: {
       // Demo persona switcher (mock visitor profiles). On in dev; set
-      // NUXT_PUBLIC_PERSONA_SWITCHER=true to show it in a deployed demo.
+      // NUXT_PUBLIC_PERSONA_SWITCHER=true to show it in a deployed demo. The
+      // api has the same setting and must match.
       personaSwitcher: process.env.NODE_ENV !== 'production'
     }
   },

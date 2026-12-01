@@ -5,7 +5,7 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
-    "eval": "vitest run --config vitest.eval.config.ts",
+    "eval": "vitest run --config vitest.eval.config.ts --passWithNoTests",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
@@ -22,6 +22,7 @@
     "@nuxt/ui": "^4.13.1",
     "@uai/a2ui-catalog": "workspace:*",
     "@uai/actions": "workspace:*",
+    "@uai/api-client": "workspace:*",
     "@uai/guests": "workspace:*",
     "@uai/inventory": "workspace:*",
     "@uai/storefront": "workspace:*",

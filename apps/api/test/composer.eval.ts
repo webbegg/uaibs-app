@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { listPersonas, getPersona, type PersonaId } from '@uai/guests'
 import { composePage, evaluatePage } from '@uai/storefront'
-import { composerModel } from '../../server/composer/model'
+import { composerModel } from '../server/composer/model'
 
 const model = composerModel({ anthropicApiKey: process.env.NUXT_ANTHROPIC_API_KEY, composerModel: process.env.NUXT_COMPOSER_MODEL })
 if (!model) throw new Error('pnpm eval needs ANTHROPIC_API_KEY (or NUXT_ANTHROPIC_API_KEY) in the environment')

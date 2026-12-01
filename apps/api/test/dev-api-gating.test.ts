@@ -12,9 +12,9 @@ function stubNitro(personaSwitcher: boolean) {
 
 type Handler = (event: unknown) => unknown
 const handlers: Record<string, () => Promise<{ default: Handler }>> = {
-  'GET /api/dev/audience': () => import('../../server/api/dev/audience.get'),
-  'POST /api/dev/audience': () => import('../../server/api/dev/audience.post'),
-  'GET /api/dev/page': () => import('../../server/api/dev/page.get')
+  'GET /api/dev/audience': () => import('../server/api/dev/audience.get'),
+  'POST /api/dev/audience': () => import('../server/api/dev/audience.post'),
+  'GET /api/dev/page': () => import('../server/api/dev/page.get')
 }
 
 afterEach(() => {

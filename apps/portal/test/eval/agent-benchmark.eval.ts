@@ -9,12 +9,16 @@
 // ANTHROPIC_API_KEY (or NUXT_ANTHROPIC_API_KEY) when set, else on the local
 // Claude Code login (`claude` signed in with your plan); BENCH_DRIVER=api or
 // claude-code forces one. Needs a Chromium for playwright-core: run
-// `pnpm exec playwright-core install chromium` once, or set BENCH_CHROME to a
-// Chrome binary. Optional: BENCH_RUNS (default 3), BENCH_MODEL (default the
-// composer model).
+// `pnpm --filter @uai/portal exec playwright-core install chromium` once, or set
+// BENCH_CHROME to a Chrome binary. Optional: BENCH_RUNS (default 3),
+// BENCH_MODEL (default the composer model), BENCH_API_PORT (default 3911).
+//
+// The portal forwards /api to the api (apps/api), so the benchmark builds
+// and starts the api first, without a model key, and points the portal at it.
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { setup } from '@nuxt/test-utils/e2e'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { benchRun } from './agent-bench'
 import { apiDriver, claudeCodeDriver, pickDriver } from './bench-drivers'
 import { formatReport, parseRuns, summarize, type BenchRun } from './bench-report'
@@ -24,13 +28,34 @@ const RUNS = enabled ? parseRuns(process.env.BENCH_RUNS) : 0
 const MODEL = process.env.BENCH_MODEL || process.env.NUXT_COMPOSER_MODEL || 'claude-haiku-5-5'
 const choice = enabled ? pickDriver(process.env) : undefined
 
+const API_DIR = fileURLToPath(new URL('../../../api', import.meta.url))
+const API_PORT = Number(process.env.BENCH_API_PORT || 3911)
+const NO_KEY = { ANTHROPIC_API_KEY: '', NUXT_ANTHROPIC_API_KEY: '' }
+
+/** Builds and starts the api; resolves once it answers. */
+async function startApi(): Promise<ChildProcess> {
+  const build = spawnSync('pnpm', ['run', 'build'], { cwd: API_DIR, stdio: 'inherit' })
+  if (build.status !== 0) throw new Error('the api build failed')
+  const api = spawn('node', ['.output/server/index.mjs'], { cwd: API_DIR, stdio: 'inherit', env: { ...process.env, ...NO_KEY, PORT: String(API_PORT) } })
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(`http://127.0.0.1:${API_PORT}/api/a2ui/tools`).then(r => r.ok, () => false)) return api
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+  api.kill()
+  throw new Error(`the api did not start on port ${API_PORT}`)
+}
+
 describe.skipIf(!enabled)('agent benchmark: WebMCP tools vs the accessibility tree', async () => {
+  const api = await startApi()
+  afterAll(() => {
+    api.kill()
+  })
   await setup({
     rootDir: fileURLToPath(new URL('../..', import.meta.url)),
     browser: true,
     browserOptions: { type: 'chromium', launch: process.env.BENCH_CHROME ? { executablePath: process.env.BENCH_CHROME } : {} },
     // The server composes no page (no key): both paths face the same standard page.
-    env: { ANTHROPIC_API_KEY: '', NUXT_ANTHROPIC_API_KEY: '' },
+    env: { ...NO_KEY, NUXT_API_URL: `http://127.0.0.1:${API_PORT}` },
     setupTimeout: 600_000
   })
 

@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "pnpm -r --if-present run build",
-    "dev": "pnpm --filter @uai/portal run dev",
-    "eval": "pnpm --filter @uai/portal run eval",
+    "dev": "pnpm --parallel --filter @uai/api --filter @uai/portal run dev",
+    "eval": "pnpm -r --if-present run eval",
     "lint": "pnpm -r --if-present run lint",
     "test": "pnpm -r --if-present run test",
     "typecheck": "pnpm -r --if-present run typecheck"

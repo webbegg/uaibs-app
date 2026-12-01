@@ -1,11 +1,12 @@
 import { AUDIENCE_HOTELS, describeAudience, listPersonas, reasonText, readRequestContext } from '@uai/guests'
 import { pageBasis } from '@uai/storefront'
+import type { AudienceResponse } from '@uai/api-client'
 
 // Demo-only, for the audience panel: the profile this request resolves to (a
 // mock or custom profile, never a real visitor), what it says about the
 // visitor, the decision the page is built on, and what this very request
 // carries. Pass the page's query (utm_*, click ids) as this request's query.
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): AudienceResponse => {
   if (!useRuntimeConfig(event).public.personaSwitcher) {
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
