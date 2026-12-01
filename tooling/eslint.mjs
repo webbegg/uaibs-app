@@ -8,8 +8,43 @@ const features = {
   stylistic: { commaDangle: 'never', braceStyle: '1tbs' }
 }
 
+// The same rules as packages/architecture, at edit time (the test is the gate).
+const noFramework = {
+  name: 'uai/no-framework',
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: [{
+        regex: '^(nuxt|nuxt/.*|#app|#imports|h3|nitropack(/.*)?|vue|vue-router|@nuxt/.*|@vue/.*)$',
+        message: 'Business packages import no framework: they run in the api, the portal and a mobile app.'
+      }, {
+        regex: '^@uai/[^/]+/src/',
+        message: 'Import a package through its exports, not its files.'
+      }]
+    }]
+  }
+}
+
+const noAppAlias = {
+  name: 'uai/no-app-alias',
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: [{
+        regex: '^[~@]/',
+        message: 'In a layer, ~/ and @/ point at the consuming app: use a relative path or a layer alias (#a2ui, #webmcp, ...).'
+      }, {
+        regex: '^@uai/[^/]+/src/',
+        message: 'Import a package through its exports, not its files.'
+      }]
+    }]
+  }
+}
+
 /** A plain TypeScript package. */
-export const packageConfig = () => createConfigForNuxt({ features })
+export const packageConfig = () => createConfigForNuxt({ features }).append(noFramework)
+
+/** A server app (apps/api): the package style, frameworks allowed. */
+export const serverAppConfig = () => createConfigForNuxt({ features })
+  .append({ ignores: ['.nitro/', '.output/'] })
 
 /**
  * A Nuxt layer (packages/nuxt/*): the package rules plus Nuxt UI's Tailwind
@@ -22,4 +57,5 @@ export const layerConfig = ({ entryPoint }) => createConfigForNuxt({ features })
     colors: { primary: 'teal', secondary: 'blue', success: 'green', info: 'blue', warning: 'yellow', error: 'red', neutral: 'stone' },
     entryPoint
   }))
+  .append(noAppAlias)
   .append({ ignores: ['.nuxt/', '.output/'] })
