@@ -34,7 +34,11 @@ and the portal only wire it up. Presentation lives in Nuxt layers under
   checks the persona pages.
 - **No profile data to agents.** Tool outputs carry facts only.
 - **No business rules in the apps.** The portal calls the api; the api's
-  routes call the packages. A package imports no Nuxt, Nitro or h3.
+  routes call the packages. A package imports no Nuxt, Nitro, h3 or Vue, and
+  only the workspace packages listed for it in
+  `packages/architecture/src/architecture.test.ts`; generic layers
+  (`layer-ui`, `layer-a2ui`, `layer-webmcp`) know no hotel. That test (and
+  the lint) fails on a violation; change the rule there only on purpose.
 
 ## Before you finish
 
