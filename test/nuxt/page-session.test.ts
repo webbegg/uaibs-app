@@ -263,6 +263,74 @@ describe('page session', () => {
       expect(stale.undo()).toBe(false)
     })
 
+    it('offers no undo when a newer action started before the agent\'s answer arrived', async () => {
+      const answers = [deferred<ActionResponse>(), deferred<ActionResponse>()]
+      let call = 0
+      const { session, fire } = setup({ post: () => answers[call++]!.promise })
+      session.show(standard())
+      const agent = session.call('selectRoom', { roomId: 'x' })
+      const click = fire('compareRooms', {})
+      answers[0]!.resolve({ handled: true, messages: [quoteUpdate('Agent room')] })
+      await expect(agent).resolves.toBeUndefined()
+      expect(session.agentChange.value).toBeUndefined()
+      answers[1]!.resolve({ handled: true, messages: [] })
+      await click
+    })
+
+    it('cannot be undone after the session is disposed', async () => {
+      const { session } = setup()
+      session.show(standard())
+      await session.call('selectRoom', { roomId: 'x' })
+      const change = session.agentChange.value!
+      session.dispose()
+      expect(session.agentChange.value).toBeUndefined()
+      expect(change.undo()).toBe(false)
+    })
+
+    it('offers no undo for an answer that is not only page data updates', async () => {
+      // Re-sends a component the page already has: valid, but not a data update.
+      const page = standard()[0] as { createSurface: { components: unknown[] } }
+      const other = { version: '1.0', updateComponents: { surfaceId: 'page', components: page.createSurface.components.slice(0, 1) } }
+      const { session } = setup({ post: async () => ({ handled: true, messages: [quoteUpdate('Agent room'), other] }) })
+      session.show(standard())
+      await session.call('selectRoom', { roomId: 'x' })
+      expect(session.surface.value!.dataModel.get('/quote/roomName')).toBe('Agent room')
+      expect(session.agentChange.value).toBeUndefined()
+    })
+
+    it('still applies the agent\'s change when what it replaces cannot be copied, without an undo', async () => {
+      const currency = { version: '1.0', updateDataModel: { surfaceId: 'page', path: '/meta/currency', value: 'USD' } }
+      const { session } = setup({ post: async () => ({ handled: true, messages: [currency], output: 'ok' }) })
+      session.show(standard())
+      expect(session.surface.value!.dataModel.get('/meta/currency')).toBeDefined()
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.stubGlobal('structuredClone', () => {
+        throw new DOMException('not cloneable', 'DataCloneError')
+      })
+      try {
+        await expect(session.call('selectRoom', { roomId: 'x' })).resolves.toBe('ok')
+        expect(error).toHaveBeenCalledWith('[page] no undo for selectRoom', expect.any(DOMException))
+      } finally {
+        vi.unstubAllGlobals()
+        error.mockRestore()
+      }
+      expect(session.surface.value!.dataModel.get('/meta/currency')).toBe('USD')
+      expect(session.agentChange.value).toBeUndefined()
+    })
+
+    it('still fails the agent\'s call when its answer cannot be applied', async () => {
+      const unknownSurface = { version: '1.0', updateDataModel: { surfaceId: 'other', path: '/x', value: 1 } }
+      const { session } = setup({ post: async () => ({ handled: true, messages: [unknownSurface] }) })
+      session.show(standard())
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await expect(session.call('selectRoom', {})).rejects.toThrow('selectRoom could not be applied')
+      } finally {
+        error.mockRestore()
+      }
+      expect(session.agentChange.value).toBeUndefined()
+    })
+
     it('a click alone offers no undo', async () => {
       const { session, fire } = setup()
       session.show(standard())

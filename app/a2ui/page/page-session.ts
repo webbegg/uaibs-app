@@ -87,6 +87,16 @@ function inverseOf(page: SurfaceModel, updates: unknown[]): DataUpdate[] | undef
   }).reverse()
 }
 
+/** The undo for an agent's answer, or none if it cannot be built: the answer is applied either way. */
+function undoFor(owner: MessageProcessor, action: string, messages: unknown[]): DataUpdate[] | undefined {
+  try {
+    return inverseOf(owner.getSurface(PAGE_SURFACE_ID)!, messages)
+  } catch (err) {
+    console.error(`[page] no undo for ${action}`, err)
+    return undefined
+  }
+}
+
 /**
  * One booking page in the browser: its A2UI processor, the swap from the
  * standard page to the composed one, and the round trip of actions. Answers
@@ -134,7 +144,7 @@ export function createPageSession(options: PageSessionOptions): PageSession {
         if (reply) return reply.reject(new Error(`${action.name} is not available to agents`))
         return options.onClientAction(action)
       }
-      const inverse = reply ? inverseOf(owner.getSurface(PAGE_SURFACE_ID)!, result.value.messages) : undefined
+      const inverse = reply ? undoFor(owner, action.name, result.value.messages) : undefined
       owner.processMessages(result.value.messages as never)
       if (inverse?.length && mine === seq) {
         const change: AgentChange = {
