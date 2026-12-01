@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sanitizeMediaUrl, type NodeAction } from '@a2ui/web_core'
-import type { ChoiceView, RateView, RoomView } from '#shared/hotel/page-data'
+import type { ChoiceView, RateView, RoomView } from '@uai/storefront/page-data'
 import type { A2uiComponentProps } from '../types'
 import { amenity } from './amenities'
 import { boardLabel, useHotelMeta } from './meta'

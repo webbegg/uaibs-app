@@ -5,8 +5,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { A2uiSurface } from '~/a2ui'
 import type { ActionPayload } from '@a2ui/web_core'
 import { createPageSession, type ActionResponse, type PageSessionOptions } from '~/a2ui/page/page-session'
-import { PERSONA_SURFACES, standardPage } from '../../server/a2ui/fixtures'
-import { buildPageData } from '../../server/a2ui/page-data'
+import { buildPageData, PERSONA_SURFACES, standardPage } from '@uai/storefront'
 
 const composed = () => PERSONA_SURFACES['family-de']().messages
 const standard = () => {

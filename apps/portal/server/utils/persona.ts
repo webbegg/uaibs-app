@@ -1,7 +1,5 @@
 import type { H3Event } from 'h3'
-import { getPersona } from '../mocks/personas'
-import { PROFILE_COOKIE, resolveProfile, type ActivePersona } from '../personalization/custom-profile'
-import type { PersonalizationInput } from '../../shared/profile/schema'
+import { getPersona, PROFILE_COOKIE, resolveProfile, type ActivePersona, type PersonalizationInput } from '@uai/guests'
 
 export const PERSONA_COOKIE = 'uaibs_persona'
 

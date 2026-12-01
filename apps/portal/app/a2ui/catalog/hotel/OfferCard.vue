@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NodeAction } from '@a2ui/web_core'
-import type { OfferView } from '#shared/hotel/page-data'
+import type { OfferView } from '@uai/storefront/page-data'
 import type { A2uiComponentProps } from '../types'
 import { humanize, useHotelMeta } from './meta'
 import { clickable } from './clickable'

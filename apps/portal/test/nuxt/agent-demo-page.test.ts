@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import AgentDemo from '~/pages/dev/agent-demo.vue'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
-import { BOOKING_ACTIONS } from '../../server/actions/booking'
+import { BOOKING_ACTIONS, PERSONA_SURFACES } from '@uai/storefront'
 
 // The demo agent books on the real booking page: every step through its
 // WebMCP tools, and the booking only once the visitor clicks Continue.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getPersona } from '../../server/mocks/personas'
+import { getPersona } from '@uai/guests'
 
 // The demo endpoints rely on Nitro auto-imports; stand them in so the real
 // handlers run without a server.

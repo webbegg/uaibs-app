@@ -2,10 +2,9 @@
 // persona. Each page must come from the model with at most one retry, pass
 // the guardrails and be in the visitor's language. Run: `pnpm eval`.
 import { describe, expect, it } from 'vitest'
-import { composePage } from '../../server/composer/compose'
-import { evaluatePage } from '../../server/composer/evaluate'
+import { listPersonas, getPersona, type PersonaId } from '@uai/guests'
+import { composePage, evaluatePage } from '@uai/storefront'
 import { composerModel } from '../../server/composer/model'
-import { listPersonas, getPersona, type PersonaId } from '../../server/mocks/personas'
 
 const model = composerModel({ anthropicApiKey: process.env.NUXT_ANTHROPIC_API_KEY, composerModel: process.env.NUXT_COMPOSER_MODEL })
 if (!model) throw new Error('pnpm eval needs ANTHROPIC_API_KEY (or NUXT_ANTHROPIC_API_KEY) in the environment')

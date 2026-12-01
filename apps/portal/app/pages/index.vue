@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ActionPayload } from '@a2ui/web_core'
-import type { QuoteView } from '#shared/hotel/page-data'
+import type { QuoteView } from '@uai/storefront/page-data'
 import { A2uiSurface } from '~/a2ui'
 import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
 import { useWebMcp } from '~/composables/useWebMcp'

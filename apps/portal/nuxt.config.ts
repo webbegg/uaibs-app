@@ -33,7 +33,7 @@ export default defineNuxtConfig({
     // Without a key the composer serves the standard page.
     anthropicApiKey: '',
     composerModel: 'claude-haiku-5-5',
-    // Composed pages by brief (see server/composer/page-cache.ts).
+    // Composed pages by brief (see @uai/storefront, composer/page-cache.ts).
     composerCache: { ttlMs: 60 * 60_000 },
     // Compositions (cache misses) per client IP and overall, per window. A
     // composition is up to 4 model calls. Beyond it: the standard page.

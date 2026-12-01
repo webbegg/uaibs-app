@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sanitizeMediaUrl, type ComponentNode } from '@a2ui/web_core'
-import type { AssetView } from '#shared/hotel/page-data'
+import type { AssetView } from '@uai/storefront/page-data'
 import type { A2uiComponentProps } from '../types'
 
 const p = defineProps<A2uiComponentProps<{

@@ -1,0 +1,26 @@
+{
+  "name": "@uai/guests",
+  "private": true,
+  "description": "Guests: visitor profile, consent, personas and the personalisation signals and intent built from them.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./profile": "./src/profile/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@uai/inventory": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

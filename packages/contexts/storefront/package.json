@@ -1,0 +1,31 @@
+{
+  "name": "@uai/storefront",
+  "private": true,
+  "description": "The property page: page data from the tools, the standard page, the booking actions, and the composer that writes the A2UI page with its guardrails and policy.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./page-data": "./src/page-data-types.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@a2ui/agent": "0.2.1",
+    "@uai/a2ui-catalog": "workspace:*",
+    "@uai/actions": "workspace:*",
+    "@uai/guests": "workspace:*",
+    "@uai/inventory": "workspace:*",
+    "ai": "7.0.184",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

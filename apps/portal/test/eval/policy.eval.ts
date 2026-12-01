@@ -2,8 +2,8 @@
 // "flag" phrases passed the rule-based filter in verification; the policy
 // check must catch them. The "pass" phrases are ordinary copy it must leave.
 import { describe, expect, it } from 'vitest'
+import { modelPolicyCheck } from '@uai/storefront'
 import { composerModel } from '../../server/composer/model'
-import { modelPolicyCheck } from '../../server/composer/policy'
 
 const model = composerModel({ anthropicApiKey: process.env.NUXT_ANTHROPIC_API_KEY, composerModel: process.env.NUXT_COMPOSER_MODEL })
 if (!model) throw new Error('pnpm eval needs ANTHROPIC_API_KEY (or NUXT_ANTHROPIC_API_KEY) in the environment')

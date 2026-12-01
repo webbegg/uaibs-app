@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { amenity } from '../../app/a2ui/catalog/hotel/amenities'
 import { boardLabel, createHotelMeta, MESSAGE_KEYS, nightsBetween } from '../../app/a2ui/catalog/hotel/meta'
-import { ROOMS } from '../../server/mocks/network'
+import { ROOMS } from '@uai/inventory'
 
 const LOCALES = ['en-GB', 'es-ES', 'de-DE', 'fr-FR']
 

@@ -3,8 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { ModelContext, ModelContextTool } from '~/webmcp/adapter'
 import IndexPage from '~/pages/index.vue'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
-import { BOOKING_ACTIONS } from '../../server/actions/booking'
+import { BOOKING_ACTIONS, PERSONA_SURFACES } from '@uai/storefront'
 
 // The booking page with a stand-in WebMCP agent: start_booking needs the visitor's click.
 

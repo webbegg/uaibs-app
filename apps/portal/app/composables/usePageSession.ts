@@ -1,5 +1,5 @@
 import type { ActionPayload } from '@a2ui/web_core'
-import type { QuoteView } from '#shared/hotel/page-data'
+import type { QuoteView } from '@uai/storefront/page-data'
 import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
 import { createPageSession, type ActionResponse, type PageSession } from '~/a2ui/page/page-session'
 

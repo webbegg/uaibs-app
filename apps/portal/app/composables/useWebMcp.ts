@@ -1,4 +1,4 @@
-import type { QuoteView } from '#shared/hotel/page-data'
+import type { QuoteView } from '@uai/storefront/page-data'
 import type { PageSession } from '~/a2ui/page/page-session'
 import { modelContextOf, registerTools, type ToolSpec } from '~/webmcp/adapter'
 

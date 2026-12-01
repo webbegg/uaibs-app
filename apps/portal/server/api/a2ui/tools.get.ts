@@ -1,4 +1,4 @@
-import { BOOKING_ACTIONS } from '../../actions/booking'
+import { BOOKING_ACTIONS } from '@uai/storefront'
 
 // The booking actions the visitor's browser agent may call (WebMCP): name,
 // description, JSON Schema input and hints. The same for every visitor.

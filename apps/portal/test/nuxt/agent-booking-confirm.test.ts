@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import AgentBookingConfirm from '~/components/AgentBookingConfirm.vue'
-import type { QuoteView } from '#shared/hotel/page-data'
+import type { QuoteView } from '@uai/storefront/page-data'
 
 const QUOTE: QuoteView = {
   roomId: 'mallorca-family-suite',

@@ -1,4 +1,4 @@
-import { standardPageFor } from '../../composer/compose'
+import { standardPageFor } from '@uai/storefront'
 
 // The standard page for this visitor (A2UI messages with the server's data),
 // with no model call: what `/` server-renders before the composed page

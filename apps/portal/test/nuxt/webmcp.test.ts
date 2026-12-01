@@ -6,10 +6,7 @@ import { createPageSession } from '~/a2ui/page/page-session'
 import type { ModelContext, ModelContextTool } from '~/webmcp/adapter'
 import { toolName } from '~/webmcp/adapter'
 import { useWebMcp } from '~/composables/useWebMcp'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
-import { AGENT_SKIPPED_EVENTS } from '../../server/actions/agent-coverage'
-import { BOOKING_ACTIONS } from '../../server/actions/booking'
-import { PAGE_EVENT_NAMES } from '../../server/composer/guardrails'
+import { AGENT_SKIPPED_EVENTS, BOOKING_ACTIONS, PAGE_EVENT_NAMES, PERSONA_SURFACES } from '@uai/storefront'
 
 registerEndpoint('/api/a2ui/tools', () => BOOKING_ACTIONS.describe())
 

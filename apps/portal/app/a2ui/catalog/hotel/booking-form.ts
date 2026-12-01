@@ -1,6 +1,6 @@
 // Pure edits of the stay being searched (`/booking`), used by BookingWidget.
 // ISO dates compare as strings; empty dates mean "search without dates".
-import type { BookingView } from '#shared/hotel/page-data'
+import type { BookingView } from '@uai/storefront/page-data'
 
 export const MAX_ADULTS = 8
 export const MAX_CHILDREN = 6

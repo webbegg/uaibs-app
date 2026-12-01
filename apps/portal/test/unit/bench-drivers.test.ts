@@ -1,7 +1,7 @@
 import { jsonSchema, tool } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { BOOKING_ACTIONS } from '../../server/actions/booking'
+import { BOOKING_ACTIONS } from '@uai/storefront'
 import { pickDriver, planEnv, sessionError, tally, toMcpTools } from '../eval/bench-drivers'
 
 describe('agent benchmark drivers', () => {

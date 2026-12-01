@@ -1,4 +1,4 @@
-import { ActionError, handleAction } from '../../composer/actions'
+import { ActionError, handleAction } from '@uai/storefront'
 
 // One A2UI action message from the page. Answers with the A2UI messages to
 // apply (`updateDataModel`), or `handled: false` for events the client owns.

@@ -9,7 +9,7 @@ import type { ServerRoutes } from 'nuxt/schema'
 // Through Nuxt UI's own alias, so it is the same module (and Symbol) the
 // components inject; the package export path can resolve to another copy.
 import { portalTargetInjectionKey } from '#ui/composables/usePortal'
-import type { PersonalizationInput } from '#shared/profile/schema'
+import type { PersonalizationInput } from '@uai/guests/profile'
 
 export type AudienceData = ServerRoutes['/api/dev/audience']['get']
 

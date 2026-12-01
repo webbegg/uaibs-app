@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NodeAction } from '@a2ui/web_core'
-import type { BookingView, PageData, QuoteView } from '#shared/hotel/page-data'
+import type { BookingView, PageData, QuoteView } from '@uai/storefront/page-data'
 import type { A2uiComponentProps } from '../types'
 import { boardLabel, nightsBetween, useHotelMeta } from './meta'
 import { runAction } from './run-action'

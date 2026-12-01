@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NodeAction } from '@a2ui/web_core'
 import { getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date'
-import type { BookingView } from '#shared/hotel/page-data'
+import type { BookingView } from '@uai/storefront/page-data'
 import type { A2uiComponentProps } from '../types'
 import { nightsBetween, useHotelMeta } from './meta'
 import { datesInvalid, emptyBooking, MAX_ADULTS, MAX_CHILDREN, withAdults, withChildAge, withChildCount, withRange } from './booking-form'

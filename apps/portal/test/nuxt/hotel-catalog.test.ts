@@ -5,7 +5,7 @@ import { MessageProcessor } from '@a2ui/web_core'
 import { A2uiSurface, type A2uiFallbacks } from '~/a2ui'
 import { hotelCatalog } from '~/a2ui/catalog/hotel'
 import { HOTEL_CATALOG_ID } from '@uai/a2ui-catalog'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { PERSONA_SURFACES } from '@uai/storefront'
 
 describe('hotel catalog rendering (hand-written persona surfaces)', () => {
   it('uses the hotel catalog id', () => {

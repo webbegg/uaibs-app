@@ -5,12 +5,10 @@ import { MessageProcessor, type ActionPayload } from '@a2ui/web_core'
 import { A2uiSurface } from '~/a2ui'
 import { hotelCatalog } from '~/a2ui/catalog/hotel'
 import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
-import type { PageData } from '#shared/hotel/page-data'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
-import { BOOKING_ACTIONS } from '../../server/actions/booking'
-import { pageBasis } from '../../server/composer/compose'
-import { getPersona } from '../../server/mocks/personas'
-import type { PersonaId } from '../../server/mocks/personas'
+import type { PageData } from '@uai/storefront/page-data'
+import { BOOKING_ACTIONS, PERSONA_SURFACES, pageBasis } from '@uai/storefront'
+import { getPersona } from '@uai/guests'
+import type { PersonaId } from '@uai/guests'
 
 type Messages = Array<{ createSurface: { dataModel: PageData, components: Array<Record<string, unknown>> } }>
 

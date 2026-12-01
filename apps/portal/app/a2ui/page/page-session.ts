@@ -2,7 +2,7 @@ import { shallowRef, type ShallowRef } from 'vue'
 import { MessageProcessor, type ActionPayload, type SurfaceModel } from '@a2ui/web_core'
 import { hotelCatalog } from '../catalog/hotel'
 
-/** The page surface the server sends (see server/a2ui/fixtures.ts). */
+/** The page surface the server sends (see @uai/storefront, a2ui/fixtures.ts). */
 export const PAGE_SURFACE_ID = 'page'
 
 /** Events the page itself handles; everything else goes to the server first. */

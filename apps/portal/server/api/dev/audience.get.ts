@@ -1,8 +1,5 @@
-import { pageBasis } from '../../composer/compose'
-import { listPersonas } from '../../mocks/personas'
-import { AUDIENCE_HOTELS, describeAudience } from '../../personalization/audience'
-import { reasonText } from '../../personalization/intent'
-import { readRequestContext } from '../../personalization/request-context'
+import { AUDIENCE_HOTELS, describeAudience, listPersonas, reasonText, readRequestContext } from '@uai/guests'
+import { pageBasis } from '@uai/storefront'
 
 // Demo-only, for the audience panel: the profile this request resolves to (a
 // mock or custom profile, never a real visitor), what it says about the

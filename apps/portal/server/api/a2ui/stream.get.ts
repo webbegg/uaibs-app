@@ -1,7 +1,6 @@
-import { composePage } from '../../composer/compose'
+import { composePage, streamPage } from '@uai/storefront'
 import { allowCompose, composerCache, composerFlights } from '../../composer/instance'
 import { composerModel } from '../../composer/model'
-import { streamPage } from '../../composer/stream'
 
 // Server-sent events for the personalised page (see streamPage). The page is
 // sent whole: the guardrails need the full tree before anything reaches the

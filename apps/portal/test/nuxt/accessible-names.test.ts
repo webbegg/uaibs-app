@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { A2uiSurface } from '~/a2ui'
 import { createPageSession } from '~/a2ui/page/page-session'
-import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { PERSONA_SURFACES } from '@uai/storefront'
 
 // Browser agents without WebMCP, and screen readers, find a control by its
 // accessible name: a control without one cannot be found, only clicked blind.

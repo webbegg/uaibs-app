@@ -1,7 +1,5 @@
 import { z } from 'zod'
-import { isPersonaId } from '../../mocks/personas'
-import { CUSTOM_PERSONA, PROFILE_COOKIE, encodeProfile } from '../../personalization/custom-profile'
-import { personalizationInputSchema } from '../../../shared/profile/schema'
+import { CUSTOM_PERSONA, PROFILE_COOKIE, encodeProfile, isPersonaId, personalizationInputSchema } from '@uai/guests'
 
 const bodySchema = z.union([
   z.object({ persona: z.string() }),

@@ -8,7 +8,7 @@ export default defineConfig({
         // Pure TypeScript modules: no Nuxt runtime.
         test: {
           name: 'unit',
-          include: ['test/unit/**/*.test.ts', 'shared/**/*.test.ts', 'server/**/*.test.ts'],
+          include: ['test/unit/**/*.test.ts'],
           environment: 'node'
         }
       },

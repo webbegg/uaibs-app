@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReviewView } from '#shared/hotel/page-data'
+import type { ReviewView } from '@uai/storefront/page-data'
 import type { A2uiComponentProps } from '../types'
 import { useHotelMeta } from './meta'
 

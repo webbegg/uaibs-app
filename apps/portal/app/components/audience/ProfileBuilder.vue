@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { AudienceData } from './Panel.vue'
-import type { PersonalizationInput } from '#shared/profile/schema'
-import { DRAFT_TEMPLATES, draftFromInput, inputFromDraft, type ProfileDraft } from '#shared/profile/draft'
+import { DRAFT_TEMPLATES, draftFromInput, inputFromDraft, type PersonalizationInput, type ProfileDraft } from '@uai/guests/profile'
 
 const props = defineProps<{ data: AudienceData, saving: boolean }>()
 const emit = defineEmits<{ apply: [body: { persona: string } | { profile: PersonalizationInput }] }>()

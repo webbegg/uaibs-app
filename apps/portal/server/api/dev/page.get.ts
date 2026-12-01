@@ -1,5 +1,4 @@
-import { PERSONA_SURFACES } from '../../a2ui/fixtures'
-import { standardPageFor } from '../../composer/compose'
+import { PERSONA_SURFACES, standardPageFor } from '@uai/storefront'
 
 // Demo-only: the hand-written A2UI page for the current persona (a custom
 // profile has none, so it gets its standard page).

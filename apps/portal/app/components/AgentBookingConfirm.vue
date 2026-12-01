@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuoteView } from '#shared/hotel/page-data'
+import type { QuoteView } from '@uai/storefront/page-data'
 import { boardLabel, createHotelMeta } from '~/a2ui/catalog/hotel/meta'
 
 // The visitor's agent asked to start a booking: the visitor confirms it with
