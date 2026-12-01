@@ -3,7 +3,7 @@
 import { createPage, url } from '@nuxt/test-utils/e2e'
 import { generateText, jsonSchema, stepCountIs, tool, type LanguageModel, type ToolSet } from 'ai'
 import type { Page } from 'playwright-core'
-import { clip, type BenchPath, type BenchRun } from './bench-report'
+import { clip, isCheckout, type BenchPath, type BenchRun } from './bench-report'
 
 const MAX_STEPS = 25
 /** A run that takes longer has hung (API, page or tool): it counts as a failure. */
@@ -37,9 +37,15 @@ function init(webmcp: boolean) {
     .observe(document, { subtree: true, childList: true })
 }
 
-const done = (page: Page) => new URL(page.url()).pathname.startsWith('/booking')
+const done = (page: Page) => isCheckout(new URL(page.url()).pathname)
 /** Checkout opens by client-side navigation, just after the action that triggers it. */
-const checkoutOpened = (page: Page) => page.waitForURL(u => u.pathname.startsWith('/booking'), { timeout: 5_000 }).then(() => true, () => false)
+const checkoutOpened = (page: Page) => page.waitForURL(u => isCheckout(u.pathname), { timeout: 5_000 }).then(() => true, () => false)
+/** A page tool that has not answered in this time has hung; the model gets an error back. */
+const TOOL_TIMEOUT_MS = 60_000
+const withTimeout = <T>(work: Promise<T>, what: string) => Promise.race([
+  work,
+  new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${what} did not answer within ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS).unref())
+])
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).split('\n')[0]!.slice(0, 300)
 
 async function webmcpTools(page: Page): Promise<ToolSet> {
@@ -52,7 +58,7 @@ async function webmcpTools(page: Page): Promise<ToolSet> {
     inputSchema: jsonSchema(spec.inputSchema as Parameters<typeof jsonSchema>[0]),
     execute: async (input: unknown) => {
       try {
-        const output = await page.evaluate(([name, i]) => (window as unknown as BenchWindow).__bench.tools.get(name)!.execute(i), [spec.name, input] as const)
+        const output = await withTimeout(page.evaluate(([name, i]) => (window as unknown as BenchWindow).__bench.tools.get(name)!.execute(i), [spec.name, input] as const), spec.name)
         if ((output as { started?: unknown } | null)?.started === true) await checkoutOpened(page)
         return output
       } catch (err) {
