@@ -128,6 +128,14 @@ describe('checkPage', () => {
       components.splice(components.findIndex(c => c.id === 'quote'), 1)
       expect(checkPage(messages, data).map(v => [v.code, v.componentId])).toEqual([['structure', undefined]])
     })
+
+    it.each(['quote', 'action'])('needs the summary\'s %s to reach checkout', (prop) => {
+      const { messages, data, component } = modelOutput('cold-start')
+      const { [prop]: _dropped, ...rest } = component('quote')
+      const components = messages[0]!.createSurface!.components
+      components[components.findIndex(c => c.id === 'quote')] = rest as typeof components[number]
+      expect(checkPage(messages, data).map(v => v.code)).toContain('structure')
+    })
   })
 
   describe('actions', () => {

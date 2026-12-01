@@ -375,11 +375,13 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
       }
     }
   }
-  // Choosing a room puts its quote and Continue in the summary: without one,
-  // a visitor can choose a room but never reach checkout.
+  // Choosing a room puts its quote and Continue in the summary: without one
+  // (bound to the quote, with its action), a visitor can choose a room but
+  // never reach checkout. The binding and action are checked above.
   const reached = components.filter(c => reachable.has(c.id))
-  if (reached.some(c => c.component === 'RoomCard' && c.action !== undefined) && !reached.some(c => c.component === 'RateSummary')) {
-    add('structure', 'a page whose rooms can be booked needs a RateSummary')
+  const summary = (c: Component) => c.component === 'RateSummary' && c.quote !== undefined && c.action !== undefined
+  if (reached.some(c => c.component === 'RoomCard' && c.action !== undefined) && !reached.some(summary)) {
+    add('structure', 'a page whose rooms can be booked needs a RateSummary with its quote and action')
   }
   checkTabs(components, byId, add)
   return violations
