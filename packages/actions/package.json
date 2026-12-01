@@ -1,0 +1,24 @@
+{
+  "name": "@uai/actions",
+  "private": true,
+  "description": "The action registry shared by clicks and agents: one definition per action, input checked with Zod, described for agents as tools.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

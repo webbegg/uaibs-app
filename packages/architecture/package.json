@@ -1,0 +1,18 @@
+{
+  "name": "@uai/architecture",
+  "private": true,
+  "description": "Tests the workspace's dependency rules on every import: plain packages import no framework and only the packages they may; layers stay generic or go through aliases; the portal holds no business rules.",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

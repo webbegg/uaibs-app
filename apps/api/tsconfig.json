@@ -1,0 +1,7 @@
+{
+  "extends": "./.nitro/types/tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["./.nitro/types/nitro.d.ts", "server", "test", "nitro.config.ts"]
+}

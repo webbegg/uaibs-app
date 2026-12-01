@@ -1,0 +1,21 @@
+{
+  "name": "@uai/layer-a2ui",
+  "private": true,
+  "description": "Nuxt layer: the Vue renderer for A2UI (surface, nodes, bindings) and the basic catalog on Nuxt UI. Knows no hotel.",
+  "type": "module",
+  "main": "./nuxt.config.ts",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@a2ui/web_core": "0.16.1",
+    "zod3": "npm:zod@3.25.76"
+  },
+  "devDependencies": {
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "nuxt": "^4.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  }
+}

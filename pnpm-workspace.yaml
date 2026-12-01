@@ -1,3 +1,10 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'packages/contexts/*'
+  - 'packages/nuxt/*'
+  - 'tooling'
+
 allowBuilds:
   '@parcel/watcher': false
   '@tailwindcss/oxide': false

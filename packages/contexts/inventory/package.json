@@ -1,0 +1,22 @@
+{
+  "name": "@uai/inventory",
+  "private": true,
+  "description": "Hotels, rooms, rates, availability and quotes: the deterministic booking tools over the mock hotel network.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./brands": "./src/brands.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@uai/tooling": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
