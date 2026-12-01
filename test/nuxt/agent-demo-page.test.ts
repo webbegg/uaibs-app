@@ -65,6 +65,23 @@ describe('agent demo page', () => {
     expect((document as { modelContext?: unknown }).modelContext).toBeUndefined()
   })
 
+  it('is not found when the persona switcher is off (kept out of production)', async () => {
+    const config = useRuntimeConfig().public
+    const was = config.personaSwitcher
+    config.personaSwitcher = false
+    try {
+      // Nuxt takes the fatal error and shows its error page instead of the demo.
+      const demo = await mountSuspended(AgentDemo)
+      expect(useError().value).toMatchObject({ statusCode: 404, fatal: true })
+      expect(demo.find('[data-part="demo-agent"]').exists()).toBe(false)
+      expect((document as { modelContext?: unknown }).modelContext).toBeUndefined()
+      demo.unmount()
+    } finally {
+      config.personaSwitcher = was
+      await clearError()
+    }
+  })
+
   it('leaves a browser\'s own WebMCP to the visitor\'s agent', async () => {
     const native = { registerTool: vi.fn() }
     const doc = document as { modelContext?: unknown }
