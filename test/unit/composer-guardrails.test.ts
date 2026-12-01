@@ -104,6 +104,14 @@ describe('checkPage', () => {
       trust.freeCancellation = { '@path': '/quote/freeCancellation' }
       expect(codes(checkPage(messages, data))).toEqual(['unknown-path'])
     })
+
+    // Choosing a room fills /quote later; the summary is where it then shows.
+    it('accepts the reservation summary before there is a quote', () => {
+      const { messages, data } = modelOutput('couple-fr')
+      expect(data.quote).toBeUndefined()
+      expect(messages[0]!.createSurface!.components.find(c => c.id === 'quote')).toMatchObject({ component: 'RateSummary' })
+      expect(checkPage(messages, data)).toEqual([])
+    })
   })
 
   describe('actions', () => {

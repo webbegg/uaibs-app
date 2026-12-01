@@ -34,6 +34,9 @@ export interface Violation {
 
 type Component = Record<string, unknown> & { id: string, component: string }
 
+/** Paths the page's own actions fill after it is drawn (selectRoom writes the quote), so they may be empty at first. */
+const FILLED_LATER = new Set(['/quote'])
+
 // --- Components and their props --------------------------------------------
 
 /**
@@ -346,7 +349,7 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
             add('binding-path', `${where}.${prop} may not be bound to "${path}"`, c.id)
           } else if (path === '') {
             if (!templated.has(c.id) || referenced.has(c.id)) add('binding-path', `${where} binds its item but is not only a template card`, c.id)
-          } else if (resolve(data, path) === undefined) {
+          } else if (resolve(data, path) === undefined && !FILLED_LATER.has(path)) {
             add('unknown-path', `${where}.${prop}: nothing at "${path}" in the data model`, c.id)
           }
           break

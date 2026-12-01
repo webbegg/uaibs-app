@@ -145,7 +145,7 @@ Answer with one short sentence, then one <a2ui> block that creates the surface "
 2. hero = HotelHero(headline, subhead, $/hotel, $/assets/<id>, mood, cta). Pick the asset id from the brief that best fits the visitor. The cta is optional: Button(label, "primary", Event("scrollTo", {section: "<a section variable>"})) with label = Text("...").
 3. Sections. Choose two to four main sections and order them by what matters most to this visitor; add the side sections that apply. Leave out those the brief marks unavailable:
    - booking = BookingWidget($/booking, Event("searchAvailability", {booking: $/booking}))
-   - quote = RateSummary($/quote, $/hotel, $/booking, Event("startBooking", {quote: $/quote})), only when a quote is available
+   - quote = RateSummary($/quote, $/hotel, $/booking, Event("startBooking", {quote: $/quote})), always, also before a room is chosen: it then shows how to choose one, and later the chosen rate and Continue
    - offers = OfferGrid(title, _template($/offers, offer_card)) with offer_card = OfferCard($, pitch, Event("viewOffer", {offerId: $id}))
    - rooms = RoomList(title, _template($/rooms, room_card)) with room_card = RoomCard($, pitch, $/choice, Event("selectRoom", {roomId: $id, booking: $/booking, choice: $/choice}))
    - experiences = ExperienceGrid(title, _template($/experiences, experience_card)) with experience_card = ExperienceCard($, pitch)
@@ -191,7 +191,7 @@ export function buildBrief(input: PersonalizationInput, intent: Intent, data: Pa
     `- rooms: ${data.rooms.map(r => `${r.name}${r.tags.length ? ` (${r.tags.join(', ')})` : ''}`).join('; ')}`,
     `- experiences: ${data.experiences.length ? data.experiences.map(x => x.name).join('; ') : 'none, so leave out ExperienceGrid'}`,
     `- reviews: ${data.reviews.length ? 'available' : 'none, so leave out ReviewHighlights'}`,
-    `- quote: ${data.quote ? `available (${data.quote.roomName})` : 'unavailable: no dates yet, so leave out RateSummary'}`,
+    `- quote: ${data.quote ? `available (${data.quote.roomName})` : 'none yet (no room chosen); RateSummary shows how to choose one'}`,
     `- weather: ${data.weather ? 'available' : 'unavailable, so leave out LocalInfo'}`,
     `- booking: ${data.booking.checkIn ? 'dates chosen' : 'no dates yet'}`
   ]

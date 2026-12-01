@@ -7,6 +7,7 @@ import { hotelCatalog } from '~/a2ui/catalog/hotel'
 import { createHotelMeta } from '~/a2ui/catalog/hotel/meta'
 import type { PageData } from '#shared/hotel/page-data'
 import { PERSONA_SURFACES } from '../../server/a2ui/fixtures'
+import { buildPageData } from '../../server/a2ui/page-data'
 import type { PersonaId } from '../../server/mocks/personas'
 
 type Messages = Array<{ createSurface: { dataModel: PageData, components: Array<Record<string, unknown>> } }>
@@ -220,6 +221,22 @@ describe('hotel components', () => {
     const summary = w.find('[data-a2ui-type="RateSummary"]')
     expect(summary.text()).toContain('Elige habitación y tarifa para continuar')
     expect(summary.find('button').exists()).toBe(false)
+    w.unmount()
+  })
+
+  // A visitor who arrives without dates chooses a room after the page is drawn:
+  // the summary must already be there to show the quote and Continue.
+  it('a page drawn before any dates shows the summary, then Continue once a room is chosen', async () => {
+    const { w, surface } = await render('cold-start')
+    const data = surface.dataModel.get('/') as PageData
+    expect(data.quote).toBeUndefined()
+    expect(w.find('[data-a2ui-type="RateSummary"]').text()).toContain('Choose a room and rate to continue')
+    const priced = buildPageData({ hotelId: data.hotel.id, locale: 'en-GB', signals: [], stay: { checkIn: '2027-08-10', checkOut: '2027-08-14', adults: 2, children: [] } })
+    surface.dataModel.set('/quote', priced.quote)
+    await flushPromises()
+    const summary = w.find('[data-a2ui-type="RateSummary"]')
+    expect(summary.text()).toContain(priced.quote!.roomName)
+    expect(summary.find('button').text()).toContain('Continue')
     w.unmount()
   })
 
