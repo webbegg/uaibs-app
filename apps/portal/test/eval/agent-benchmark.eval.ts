@@ -32,7 +32,7 @@ const API_DIR = fileURLToPath(new URL('../../../api', import.meta.url))
 const API_PORT = Number(process.env.BENCH_API_PORT || 3911)
 const NO_KEY = { ANTHROPIC_API_KEY: '', NUXT_ANTHROPIC_API_KEY: '' }
 
-const answers = () => fetch(`http://127.0.0.1:${API_PORT}/api/a2ui/tools`).then(r => r.ok, () => false)
+const answers = () => fetch(`http://127.0.0.1:${API_PORT}/api/a2ui/tools`, { signal: AbortSignal.timeout(2_000) }).then(r => r.ok, () => false)
 
 /** Builds and starts the api; resolves once it answers, fails if it exits or the port is taken. */
 async function startApi(): Promise<ChildProcess> {
@@ -41,9 +41,12 @@ async function startApi(): Promise<ChildProcess> {
   const build = spawnSync('pnpm', ['run', 'build'], { cwd: API_DIR, stdio: 'inherit', timeout: 300_000 })
   if (build.status !== 0) throw new Error('the api build failed')
   const api = spawn('node', ['.output/server/index.mjs'], { cwd: API_DIR, stdio: 'inherit', env: { ...process.env, ...NO_KEY, PORT: String(API_PORT) } })
-  let exited: number | null | undefined
+  let exited: number | string | null | undefined
   api.once('exit', (code) => {
     exited = code
+  })
+  api.once('error', (err) => {
+    exited = err.message
   })
   for (let i = 0; i < 100 && exited === undefined; i++) {
     if (await answers()) return api

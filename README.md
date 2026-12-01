@@ -34,9 +34,12 @@ pnpm dev            # portal on http://localhost:3000, api on http://localhost:3
 The api reads the model settings. Set `NUXT_ANTHROPIC_API_KEY` (or
 `ANTHROPIC_API_KEY`) at runtime, or in `apps/api/.env`, to compose pages.
 Without it every visitor gets the standard page.
-`NUXT_PUBLIC_PERSONA_SWITCHER` turns on the demo persona switcher outside dev;
-set it on both apps. In production, set `NUXT_API_URL` on the portal to where
-the api listens (default `http://localhost:3001`).
+`NUXT_PUBLIC_PERSONA_SWITCHER=true` turns on the demo persona switcher outside
+`pnpm dev`; set it on both apps. In production, set `NUXT_API_URL` on the
+portal to where the api listens (default `http://localhost:3001`). Keep the api
+private: it trusts the `X-Forwarded-For` the portal sends (the visitor's
+address, for the composer's per-client rate limit). Set `NUXT_TRUST_PROXY=true`
+on the portal when a proxy you trust sits in front of it.
 
 Each config reload keeps about 0.5 GB in the dev server process, so restart
 `pnpm dev` now and then on long sessions instead of leaving it running for days.

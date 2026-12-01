@@ -8,6 +8,9 @@
  * client: the socket address, or behind a trusted proxy the last
  * X-Forwarded-For entry (the one that proxy appended). It replaces whatever
  * X-Forwarded-For the request carried, so a visitor cannot pick their own.
+ * Server rendering's own /api calls have no socket and pass "unknown"; they
+ * only fetch the standard page, which is not rate-limited (compositions come
+ * from the browser's /api/a2ui/stream).
  */
 export function forwardedHeaders({ forwardedFor, socket, trustProxy }: { forwardedFor?: string, socket?: string, trustProxy: boolean }) {
   const appended = trustProxy ? forwardedFor?.split(',').at(-1)?.trim() : undefined

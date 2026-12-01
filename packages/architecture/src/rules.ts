@@ -14,7 +14,7 @@ export const ALLOWED: Record<string, string[]> = {
 }
 
 /** Frameworks a plain package never imports: business code runs in the api, the portal and later a mobile app. */
-const FRAMEWORK = /^(nuxt|#app|#imports|#build|h3|nitropack|nitro|vue|vue-router|@nuxt\/[^/]+|@vue\/[^/]+)(\/.*)?$/
+const FRAMEWORK = /^((nuxt|#app|#imports|#build|h3|nitropack|nitro|vue|vue-router|@nuxt\/[^/]+|@vue\/[^/]+)(\/.*)?|[~@]\/.*)$/
 
 /** Generic layers know no hotel: they import nothing of the storefront. */
 export const GENERIC_LAYERS = ['packages/nuxt/layer-ui', 'packages/nuxt/layer-a2ui', 'packages/nuxt/layer-webmcp']

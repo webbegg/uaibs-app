@@ -22,6 +22,9 @@ describe('dependency rules', () => {
     expect(check('packages/contexts/inventory/src/tools.ts', 'h3')).toHaveLength(1)
     expect(check('packages/contexts/inventory/src/tools.ts', 'vue/server-renderer')).toHaveLength(1)
     expect(check('packages/contexts/inventory/src/tools.ts', '@nuxt/kit')).toHaveLength(1)
+    // An app alias means the code assumes an app around it.
+    expect(check('packages/contexts/storefront/src/x.ts', '~/composables/x')).toHaveLength(1)
+    expect(check('packages/actions/src/x.ts', '@/utils')).toHaveLength(1)
   })
 
   it('refuses reaching into another package by a relative path, as an IDE auto-import would', () => {
