@@ -148,7 +148,7 @@ export const BookingLayoutApi = {
   name: 'BookingLayout',
   schema: z.object({
     main: children('The main column: RoomList, OfferGrid, ExperienceGrid and ReviewHighlights, in the order you choose.'),
-    aside: children('The side panel, sticky on wide screens: RateSummary (when a quote exists), LocalInfo, TrustBar.')
+    aside: children('The side panel, sticky on wide screens: RateSummary (always: it shows how to choose a room until one is chosen), LocalInfo, TrustBar.')
   }).strict()
 } satisfies ComponentApi
 

@@ -375,6 +375,12 @@ export function checkPage(messages: unknown[], data: PageData): Violation[] {
       }
     }
   }
+  // Choosing a room puts its quote and Continue in the summary: without one,
+  // a visitor can choose a room but never reach checkout.
+  const reached = components.filter(c => reachable.has(c.id))
+  if (reached.some(c => c.component === 'RoomCard' && c.action !== undefined) && !reached.some(c => c.component === 'RateSummary')) {
+    add('structure', 'a page whose rooms can be booked needs a RateSummary')
+  }
   checkTabs(components, byId, add)
   return violations
 }

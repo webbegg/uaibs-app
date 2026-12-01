@@ -257,8 +257,10 @@ describe('systemPrompt', () => {
     expect(systemPrompt()).not.toMatch(/PersonalizationNotice|optOutPersonalization/)
   })
 
+  // The catalog's own descriptions are part of the prompt: none may say otherwise.
   it('asks for the reservation summary on every page', () => {
-    expect(systemPrompt()).toMatch(/quote = RateSummary\([^\n]*always, also before a room is chosen/)
+    expect(systemPrompt()).toMatch(/quote = RateSummary\([^\n]*always/)
+    expect(systemPrompt()).not.toMatch(/RateSummary[^\n]*(when a quote exists|only when)/)
   })
 })
 
