@@ -27,6 +27,9 @@
     "zod3": "npm:zod@3.25.76"
   },
   "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.332",
+    "@anthropic-ai/sdk": "1.14.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.4.0",
     "@vue/test-utils": "^2.6.0",

@@ -13,6 +13,8 @@ export default defineConfig({
     include: ['test/eval/**/*.eval.ts'],
     environment: 'node',
     testTimeout: 180_000,
+    // Show the evals' console reports (the benchmark table) also when they pass.
+    silent: false,
     // One persona at a time keeps the provider's rate limits out of the results.
     fileParallelism: false
   }

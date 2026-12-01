@@ -49,7 +49,9 @@ the same room through the page's WebMCP tools and through the accessibility
 tree, and reports success, tool calls, tokens and time. It is opt-in
 (`BENCH=1 pnpm eval test/eval/agent-benchmark.eval.ts`) and needs a Chromium:
 run `pnpm exec playwright-core install chromium` once, or set `BENCH_CHROME`
-to a Chrome binary.
+to a Chrome binary. It uses `ANTHROPIC_API_KEY` when set; without one it runs
+on your local Claude Code login (`claude` signed in with your plan, which
+counts against its limits). `BENCH_DRIVER=api|claude-code` picks one.
 
 ## Layout
 
