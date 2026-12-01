@@ -4,8 +4,8 @@
   "description": "The api (Nitro): the booking actions, the A2UI page and stream, and the demo endpoints. The only owner of state; every client calls it under /api.",
   "type": "module",
   "scripts": {
-    "build": "NODE_ENV=production nitro build",
-    "dev": "nitro dev --port 3001",
+    "build": "nitro build",
+    "dev": "NUXT_PUBLIC_PERSONA_SWITCHER=true nitro dev --port 3001",
     "eval": "vitest run --config vitest.eval.config.ts --passWithNoTests",
     "lint": "eslint .",
     "postinstall": "nitro prepare",

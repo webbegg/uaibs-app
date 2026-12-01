@@ -3,6 +3,7 @@
 export default defineNitroConfig({
   srcDir: 'server',
   compatibilityDate: '2026-06-30',
+  errorHandler: '~/error',
 
   runtimeConfig: {
     // Keep the NUXT_* environment names the site used before the api existed
@@ -17,14 +18,16 @@ export default defineNitroConfig({
     composerCache: { ttlMs: 60 * 60_000 },
     // Compositions (cache misses) per client IP and overall, per window. A
     // composition is up to 4 model calls. Beyond it: the standard page.
-    composerRateLimit: { perClient: 10, global: 120, windowMs: 10 * 60_000, trustProxy: false },
+    // trustProxy: the portal sets X-Forwarded-For to the visitor's address, so
+    // the api takes it. The api must therefore be reachable only from the
+    // portal (and later the other clients' backends), never from the internet.
+    composerRateLimit: { perClient: 10, global: 120, windowMs: 10 * 60_000, trustProxy: true },
     public: {
-      // Demo persona switcher (mock visitor profiles). On in dev; set
-      // NUXT_PUBLIC_PERSONA_SWITCHER=true to turn it on in a deployed demo.
-      // Must match the portal's setting. The build script sets
-      // NODE_ENV=production (nitro build does not, unlike nuxt build), so a
-      // built api has the demo endpoints off unless the variable turns them on.
-      personaSwitcher: process.env.NODE_ENV !== 'production'
+      // Demo persona switcher (mock visitor profiles). Off unless
+      // NUXT_PUBLIC_PERSONA_SWITCHER=true (the dev script sets it); must match
+      // the portal's setting. Fail closed: no default depends on NODE_ENV,
+      // which `nitro build` does not set.
+      personaSwitcher: false
     }
   }
 })

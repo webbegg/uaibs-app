@@ -24,6 +24,10 @@ export default defineNuxtConfig({
     // Where the api (apps/api) listens; /api/** is forwarded there
     // (server/routes/api/[...path].ts). Set NUXT_API_URL at runtime.
     apiUrl: 'http://localhost:3001',
+    // Whether a proxy you trust sits in front of the portal and appends the
+    // visitor's address to X-Forwarded-For (NUXT_TRUST_PROXY). The portal
+    // tells the api that address; see server/routes/api/[...path].ts.
+    trustProxy: false,
     public: {
       // Demo persona switcher (mock visitor profiles). On in dev; set
       // NUXT_PUBLIC_PERSONA_SWITCHER=true to show it in a deployed demo. The

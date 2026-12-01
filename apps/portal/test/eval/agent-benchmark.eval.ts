@@ -18,7 +18,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { setup } from '@nuxt/test-utils/e2e'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { benchRun } from './agent-bench'
 import { apiDriver, claudeCodeDriver, pickDriver } from './bench-drivers'
 import { formatReport, parseRuns, summarize, type BenchRun } from './bench-report'
@@ -32,23 +32,36 @@ const API_DIR = fileURLToPath(new URL('../../../api', import.meta.url))
 const API_PORT = Number(process.env.BENCH_API_PORT || 3911)
 const NO_KEY = { ANTHROPIC_API_KEY: '', NUXT_ANTHROPIC_API_KEY: '' }
 
-/** Builds and starts the api; resolves once it answers. */
+const answers = () => fetch(`http://127.0.0.1:${API_PORT}/api/a2ui/tools`).then(r => r.ok, () => false)
+
+/** Builds and starts the api; resolves once it answers, fails if it exits or the port is taken. */
 async function startApi(): Promise<ChildProcess> {
-  const build = spawnSync('pnpm', ['run', 'build'], { cwd: API_DIR, stdio: 'inherit' })
+  // Something else answering on the port would pass for the api.
+  if (await answers()) throw new Error(`port ${API_PORT} is already in use; set BENCH_API_PORT`)
+  const build = spawnSync('pnpm', ['run', 'build'], { cwd: API_DIR, stdio: 'inherit', timeout: 300_000 })
   if (build.status !== 0) throw new Error('the api build failed')
   const api = spawn('node', ['.output/server/index.mjs'], { cwd: API_DIR, stdio: 'inherit', env: { ...process.env, ...NO_KEY, PORT: String(API_PORT) } })
-  for (let i = 0; i < 100; i++) {
-    if (await fetch(`http://127.0.0.1:${API_PORT}/api/a2ui/tools`).then(r => r.ok, () => false)) return api
+  let exited: number | null | undefined
+  api.once('exit', (code) => {
+    exited = code
+  })
+  for (let i = 0; i < 100 && exited === undefined; i++) {
+    if (await answers()) return api
     await new Promise(resolve => setTimeout(resolve, 200))
   }
   api.kill()
-  throw new Error(`the api did not start on port ${API_PORT}`)
+  throw new Error(exited === undefined ? `the api did not start on port ${API_PORT}` : `the api exited (code ${exited})`)
 }
 
 describe.skipIf(!enabled)('agent benchmark: WebMCP tools vs the accessibility tree', async () => {
-  const api = await startApi()
+  // In hooks, not the suite body: Vitest runs the body of a skipped suite to
+  // collect it, and a plain `pnpm eval` must not build or start anything.
+  let api: ChildProcess | undefined
+  beforeAll(async () => {
+    api = await startApi()
+  }, 400_000)
   afterAll(() => {
-    api.kill()
+    api?.kill()
   })
   await setup({
     rootDir: fileURLToPath(new URL('../..', import.meta.url)),
