@@ -2,6 +2,9 @@
 
 Read `README.md` first for what the product is and where things live.
 
+The site lives in `apps/portal/` (a pnpm workspace); the paths below are
+inside it.
+
 ## Rules a change must keep
 
 - **No personalised prices.** Booking tools in `server/tools/` never take the

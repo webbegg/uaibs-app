@@ -28,6 +28,10 @@ pnpm install
 pnpm dev            # http://localhost:3000
 ```
 
+The repository is a pnpm workspace; the site is `apps/portal`, and the root
+scripts run it (or, for checks, every workspace package). A `.env` file goes in
+`apps/portal/`.
+
 Set `NUXT_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) at runtime to compose
 pages. Without it every visitor gets the standard page.
 `NUXT_PUBLIC_PERSONA_SWITCHER` turns on the demo persona switcher outside dev.
@@ -48,12 +52,14 @@ The agent benchmark (`test/eval/agent-benchmark.eval.ts`) has one model book
 the same room through the page's WebMCP tools and through the accessibility
 tree, and reports success, tool calls, tokens and time. It is opt-in
 (`BENCH=1 pnpm eval test/eval/agent-benchmark.eval.ts`) and needs a Chromium:
-run `pnpm exec playwright-core install chromium` once, or set `BENCH_CHROME`
+run `pnpm --filter @uai/portal exec playwright-core install chromium` once, or set `BENCH_CHROME`
 to a Chrome binary. It uses `ANTHROPIC_API_KEY` when set; without one it runs
 on your local Claude Code login (`claude` signed in with your plan, which
 counts against its limits). `BENCH_DRIVER=api|claude-code` picks one.
 
 ## Layout
+
+Paths are inside `apps/portal/`.
 
 | Path | What |
 |---|---|
