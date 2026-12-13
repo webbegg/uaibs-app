@@ -42,8 +42,12 @@ async function mountPage() {
   return page
 }
 
-/** Lets the stand-in endpoints answer and the dialog render. */
-const tick = () => new Promise(r => setTimeout(r, 30))
+/**
+ * Lets the stand-in endpoints answer and the dialog render. Generous on purpose:
+ * with every test file booting its own Nuxt environment in parallel, 30 ms was
+ * not always enough on a busy machine or CI runner.
+ */
+const tick = () => new Promise(r => setTimeout(r, 200))
 
 const states = new WeakMap<Promise<unknown>, unknown>()
 /** The tool call, with its outcome recorded as soon as it settles. */

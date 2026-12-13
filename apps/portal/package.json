@@ -7,6 +7,7 @@
     "dev": "nuxt dev",
     "eval": "vitest run --config vitest.eval.config.ts --passWithNoTests",
     "preview": "nuxt preview",
+    "screenshots": "node scripts/screenshots.mjs",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "test": "vitest run",

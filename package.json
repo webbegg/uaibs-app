@@ -1,12 +1,34 @@
 {
   "name": "uai",
   "private": true,
+  "description": "UAI Hotels: an AI-adaptive hotel booking page. A model composes an A2UI page per visitor from a closed catalog; guardrails check it; prices come only from deterministic tools; the visitor's browser agent gets WebMCP tools.",
+  "license": "MIT",
+  "keywords": [
+    "a2ui",
+    "webmcp",
+    "generative-ui",
+    "ai-agents",
+    "nuxt",
+    "nitro",
+    "vue",
+    "typescript",
+    "pnpm-workspace"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webbegg/uaibs-app.git"
+  },
+  "homepage": "https://github.com/webbegg/uaibs-app#readme",
+  "bugs": {
+    "url": "https://github.com/webbegg/uaibs-app/issues"
+  },
   "type": "module",
   "scripts": {
     "build": "pnpm -r --if-present run build",
     "dev": "pnpm --parallel --filter @uai/api --filter @uai/portal run dev",
     "eval": "pnpm -r --if-present run eval",
     "lint": "pnpm -r --if-present run lint",
+    "screenshots": "pnpm --filter @uai/portal run screenshots",
     "test": "pnpm -r --if-present run test",
     "typecheck": "pnpm -r --if-present run typecheck"
   },
