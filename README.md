@@ -156,6 +156,11 @@ Nuxt layers (presentation only), composed by the portal:
 
 See `AGENTS.md` for the rules a change must keep.
 
+## Roadmap
+
+The path to 1.0 (deployable, a documented contract, the reference-app limits written down) is
+in [ROADMAP.md](ROADMAP.md).
+
 ## License
 
 [MIT](LICENSE)
